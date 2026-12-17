@@ -1,0 +1,168 @@
+import 'package:flutter/material.dart';
+
+import 'app_theme.dart';
+
+class AsistenPage extends StatefulWidget {
+  const AsistenPage({super.key});
+
+  @override
+  State<AsistenPage> createState() => _AsistenPageState();
+}
+
+class _AsistenPageState extends State<AsistenPage> {
+  final _controller = TextEditingController();
+  final _scrollController = ScrollController();
+  final List<_ChatMessage> _messages = [
+    const _ChatMessage('Halo! Ada yang bisa dibantu hari ini?', false),
+    const _ChatMessage('Kurir terbaik ke Papua dan bagaimana cara menekan ongkir di sana?', true),
+    const _ChatMessage(
+      'Untuk pengiriman Jawa Tengah ke Papua, J&T Express memiliki estimasi 5–7 hari. '
+      'Pertimbangkan konsolidasi paket dan subsidi ongkir sebagian agar margin tetap terjaga.',
+      false,
+    ),
+  ];
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _send([String? suggestion]) {
+    final text = (suggestion ?? _controller.text).trim();
+    if (text.isEmpty) return;
+    setState(() {
+      _messages.add(_ChatMessage(text, true));
+      _controller.clear();
+      _messages.add(const _ChatMessage(
+        'Terima kasih, Mitra! Coba bandingkan beberapa kurir dan sesuaikan subsidi dengan margin produk. '
+        'Kamu juga bisa cek estimasi ongkir di menu Kalkulator.',
+        false,
+      ));
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 20, 18, 12),
+          child: Row(
+            children: [
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Asisten Mitra Kirim', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                    Text('Teman konsultasi bisnis UMKM', style: TextStyle(color: AppColors.muted, fontSize: 12)),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(20)),
+                child: const Text('AI Pintar', style: TextStyle(color: AppColors.teal, fontSize: 10, fontWeight: FontWeight.w700)),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: ListView.builder(
+            controller: _scrollController,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            itemCount: _messages.length,
+            itemBuilder: (context, index) {
+              final message = _messages[index];
+              return Align(
+                alignment: message.fromUser ? Alignment.centerRight : Alignment.centerLeft,
+                child: Container(
+                  constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .82),
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(13),
+                  decoration: BoxDecoration(
+                    color: message.fromUser ? AppColors.teal : Colors.white,
+                    borderRadius: BorderRadius.circular(18).copyWith(
+                      bottomRight: message.fromUser ? const Radius.circular(5) : null,
+                      bottomLeft: message.fromUser ? null : const Radius.circular(5),
+                    ),
+                    border: message.fromUser ? null : Border.all(color: AppColors.line),
+                  ),
+                  child: Text(
+                    message.text,
+                    style: TextStyle(color: message.fromUser ? Colors.white : AppColors.ink, fontSize: 13, height: 1.45),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        SizedBox(
+          height: 42,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            children: [
+              for (final prompt in ['Kurir terbaik ke Papua?', 'Kenapa ongkir tinggi?', 'Strategi subsidi'])
+                Padding(
+                  padding: const EdgeInsets.only(right: 7),
+                  child: ActionChip(
+                    label: Text(prompt, style: const TextStyle(fontSize: 10)),
+                    onPressed: () => _send(prompt),
+                    backgroundColor: Colors.white,
+                    side: const BorderSide(color: AppColors.line),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 8, 14, 9),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _controller,
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (_) => _send(),
+                    decoration: const InputDecoration(
+                      hintText: 'Tanya soal ongkir, kurir, atau bisnis...',
+                      prefixIcon: Icon(Icons.chat_bubble_outline, size: 18),
+                      contentPadding: EdgeInsets.symmetric(vertical: 11),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filled(
+                  onPressed: _send,
+                  icon: const Icon(Icons.send_rounded, size: 18),
+                  style: IconButton.styleFrom(backgroundColor: AppColors.teal, foregroundColor: Colors.white),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ChatMessage {
+  const _ChatMessage(this.text, this.fromUser);
+
+  final String text;
+  final bool fromUser;
+}
