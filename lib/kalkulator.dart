@@ -19,6 +19,12 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
     'Maluku Utara',
   ];
   static const _couriers = ['J&T Express', 'SiCepat', 'JNE', 'Pos Indonesia'];
+  static const _categories = [
+    'Pakaian',
+    'Kuliner',
+    'Kerajinan',
+    'Elektronik',
+  ];
   final _weightController = TextEditingController(text: '1');
   String _origin = _provinces.first;
   String _destination = _provinces[5];
@@ -69,12 +75,7 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final item in [
-              'Pakaian',
-              'Kuliner',
-              'Kerajinan',
-              'Elektronik',
-            ])
+            for (final item in _categories)
               ChoiceChip(
                 label: Text(item),
                 selected: item == _category,
@@ -132,12 +133,12 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
                 ],
               ),
               const SizedBox(height: 13),
-              _dropdown('Kategori Produk', _category, const [
-                'Pakaian',
-                'Makanan & Minuman',
-                'Kerajinan',
-                'Elektronik',
-              ], (value) => setState(() => _category = value!)),
+              _dropdown(
+                'Kategori Produk',
+                _category,
+                _categories,
+                (value) => setState(() => _category = value!),
+              ),
               const SizedBox(height: 13),
               const Text(
                 'Berat Barang (kg)',
@@ -311,6 +312,7 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
         ),
         const SizedBox(height: 6),
         DropdownButtonFormField<String>(
+          key: ValueKey(value),
           initialValue: value,
           isExpanded: true,
           decoration: const InputDecoration(
