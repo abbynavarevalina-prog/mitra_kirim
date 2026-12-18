@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
+import 'api_service.dart';
 import 'app_shell.dart';
 import 'app_theme.dart';
 import 'auth.dart';
 import 'splash.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await ApiService.init(); // muat token login yang tersimpan
   runApp(const MitraKirimApp());
 }
 

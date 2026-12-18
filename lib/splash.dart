@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'api_service.dart';
 import 'app_theme.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -16,7 +17,10 @@ class _SplashScreenState extends State<SplashScreen> {
   void initState() {
     super.initState();
     Timer(const Duration(milliseconds: 1400), () {
-      if (mounted) Navigator.of(context).pushReplacementNamed('/login');
+      if (!mounted) return;
+      // Sudah pernah login → langsung ke home, belum → halaman login
+      final tujuan = ApiService.token != null ? '/home' : '/login';
+      Navigator.of(context).pushReplacementNamed(tujuan);
     });
   }
 

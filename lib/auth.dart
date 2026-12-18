@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'api_service.dart';
 import 'app_theme.dart';
 
 class AuthPage extends StatefulWidget {
@@ -33,6 +34,8 @@ class _AuthPageState extends State<AuthPage> {
   bool _obscureNewPassword = true;
   bool _rememberMe = true;
   bool _acceptedTerms = false;
+  bool _isLoadingLogin = false;
+  bool _isLoadingRegister = false;
   int _forgotStep = 1;
 
   @override
@@ -55,17 +58,81 @@ class _AuthPageState extends State<AuthPage> {
     super.dispose();
   }
 
-  void _showBackendNotice() {
+  void _snack(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Tampilan siap. Autentikasi belum aktif karena backend FastAPI belum terhubung.',
-          ),
-          duration: Duration(seconds: 4),
-        ),
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _submitLogin() async {
+    if (_isLoadingLogin) return;
+    if (!(_loginFormKey.currentState?.validate() ?? false)) return;
+
+    setState(() => _isLoadingLogin = true);
+    try {
+      final result = await ApiService.login(
+        _loginIdentifierController.text.trim(),
+        _loginPasswordController.text,
       );
+      if (!mounted) return;
+      if (result.ok) {
+        Navigator.of(context).pushReplacementNamed('/home');
+      } else {
+        _snack(result.message);
+      }
+    } finally {
+      if (mounted) setState(() => _isLoadingLogin = false);
+    }
+  }
+
+  Future<void> _submitRegistration() async {
+    if (_isLoadingRegister) return;
+    String? error;
+    if (_nameController.text.trim().isEmpty) {
+      error = 'Nama lengkap wajib diisi';
+    } else if (_shopController.text.trim().isEmpty) {
+      error = 'Nama toko UMKM wajib diisi';
+    } else if (_category == null) {
+      error = 'Pilih kategori produk';
+    } else if (_province == null) {
+      error = 'Pilih provinsi asal toko';
+    } else if (_registerIdentifierController.text.trim().isEmpty) {
+      error = 'Email atau nomor HP wajib diisi';
+    } else if (_registerPasswordController.text.length < 8) {
+      error = 'Kata sandi minimal 8 karakter';
+    } else if (!_acceptedTerms) {
+      error = 'Setujui Syarat & Ketentuan terlebih dahulu';
+    }
+    if (error != null) {
+      _snack(error);
+      return;
+    }
+
+    setState(() => _isLoadingRegister = true);
+    try {
+      final result = await ApiService.register({
+        'nama_lengkap': _nameController.text.trim(),
+        'nama_toko': _shopController.text.trim(),
+        'kategori_produk': _category,
+        'provinsi_asal': _province,
+        'email': _registerIdentifierController.text.trim(),
+        'password': _registerPasswordController.text,
+        'setuju': _acceptedTerms,
+      });
+      if (!mounted) return;
+      if (result.ok) {
+        _snack('Registrasi berhasil! Silakan masuk.');
+        _registerPasswordController.clear();
+        setState(() {
+          _acceptedTerms = false;
+          _view = 'login';
+        });
+      } else {
+        _snack(result.message);
+      }
+    } finally {
+      if (mounted) setState(() => _isLoadingRegister = false);
+    }
   }
 
   void _setView(String view) {
@@ -274,6 +341,7 @@ class _AuthPageState extends State<AuthPage> {
                 _PrimaryAuthButton(
                   label: 'Masuk',
                   icon: Icons.login,
+                  isLoading: _isLoadingLogin,
                   onPressed: _submitLogin,
                 ),
               ],
@@ -514,6 +582,7 @@ class _AuthPageState extends State<AuthPage> {
                   _PrimaryAuthButton(
                     label: 'Daftar Sekarang',
                     icon: Icons.person_add_alt_1,
+                    isLoading: _isLoadingRegister,
                     onPressed: _submitRegistration,
                   ),
                 ],
@@ -727,38 +796,6 @@ class _AuthPageState extends State<AuthPage> {
   String? _required(String? value, String label) {
     if (value == null || value.trim().isEmpty) return '$label wajib diisi';
     return null;
-  }
-
-  void _submitLogin() {
-    if (_loginFormKey.currentState?.validate() ?? false) {
-      _showBackendNotice();
-    }
-  }
-
-  void _submitRegistration() {
-    String? error;
-    if (_nameController.text.trim().isEmpty) {
-      error = 'Nama lengkap wajib diisi';
-    } else if (_shopController.text.trim().isEmpty) {
-      error = 'Nama toko UMKM wajib diisi';
-    } else if (_category == null) {
-      error = 'Pilih kategori produk';
-    } else if (_province == null) {
-      error = 'Pilih provinsi asal toko';
-    } else if (_registerIdentifierController.text.trim().isEmpty) {
-      error = 'Email atau nomor HP wajib diisi';
-    } else if (_registerPasswordController.text.length < 8) {
-      error = 'Kata sandi minimal 8 karakter';
-    } else if (!_acceptedTerms) {
-      error = 'Setujui Syarat & Ketentuan terlebih dahulu';
-    }
-    if (error != null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(error)));
-      return;
-    }
-    _showBackendNotice();
   }
 
   void _requestResetCode() {
@@ -1185,19 +1222,30 @@ class _PrimaryAuthButton extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.onPressed,
+    this.isLoading = false,
   });
 
   final String label;
   final IconData icon;
   final VoidCallback onPressed;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
       child: FilledButton.icon(
-        onPressed: onPressed,
-        icon: Icon(icon, size: 18),
+        onPressed: isLoading ? null : onPressed,
+        icon: isLoading
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
+              )
+            : Icon(icon, size: 18),
         label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.teal,
