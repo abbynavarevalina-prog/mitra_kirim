@@ -37,9 +37,9 @@ class ApiService {
   }
 
   static Future<void> logout() async {
-    _token = null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);
+    _token = null;
   }
 
   // ---------- Auth ----------

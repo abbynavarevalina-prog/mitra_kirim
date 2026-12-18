@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'api_service.dart';
 import 'app_theme.dart';
 
 class ProfilPage extends StatefulWidget {
@@ -12,6 +13,21 @@ class ProfilPage extends StatefulWidget {
 class _ProfilPageState extends State<ProfilPage> {
   bool _churnNotifications = true;
   bool _highRiskMode = false;
+
+  Future<void> _logout() async {
+    try {
+      await ApiService.logout();
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal keluar dari akun: $error')),
+      );
+      return;
+    }
+
+    if (!mounted) return;
+    Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -91,21 +107,27 @@ class _ProfilPageState extends State<ProfilPage> {
                 padding: EdgeInsets.fromLTRB(15, 15, 15, 4),
                 child: Text('Pengaturan', style: TextStyle(fontWeight: FontWeight.w800)),
               ),
-              SwitchListTile(
-                value: _churnNotifications,
-                onChanged: (value) => setState(() => _churnNotifications = value),
-                activeThumbColor: AppColors.teal,
-                title: const Text('Notifikasi Risiko Churn', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-                subtitle: const Text('Peringatan saat pelanggan mulai tidak aktif.', style: TextStyle(fontSize: 10)),
-                dense: true,
+              Material(
+                color: Colors.transparent,
+                child: SwitchListTile(
+                  value: _churnNotifications,
+                  onChanged: (value) => setState(() => _churnNotifications = value),
+                  activeThumbColor: AppColors.teal,
+                  title: const Text('Notifikasi Risiko Churn', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                  subtitle: const Text('Peringatan saat pelanggan mulai tidak aktif.', style: TextStyle(fontSize: 10)),
+                  dense: true,
+                ),
               ),
-              SwitchListTile(
-                value: _highRiskMode,
-                onChanged: (value) => setState(() => _highRiskMode = value),
-                activeThumbColor: AppColors.teal,
-                title: const Text('Mode Kontras Tinggi', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-                subtitle: const Text('Perjelas warna indikator risiko.', style: TextStyle(fontSize: 10)),
-                dense: true,
+              Material(
+                color: Colors.transparent,
+                child: SwitchListTile(
+                  value: _highRiskMode,
+                  onChanged: (value) => setState(() => _highRiskMode = value),
+                  activeThumbColor: AppColors.teal,
+                  title: const Text('Mode Kontras Tinggi', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                  subtitle: const Text('Perjelas warna indikator risiko.', style: TextStyle(fontSize: 10)),
+                  dense: true,
+                ),
               ),
             ],
           ),
@@ -121,6 +143,16 @@ class _ProfilPageState extends State<ProfilPage> {
           icon: const Icon(Icons.info_outline),
           label: const Text('Tentang Mitra Kirim'),
           style: OutlinedButton.styleFrom(foregroundColor: AppColors.teal, side: const BorderSide(color: AppColors.line)),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: _logout,
+          icon: const Icon(Icons.logout),
+          label: const Text('Keluar dari Akun'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppColors.red,
+            side: BorderSide(color: AppColors.red.withValues(alpha: .35)),
+          ),
         ),
       ],
     );
