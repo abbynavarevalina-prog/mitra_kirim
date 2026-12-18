@@ -16,7 +16,7 @@ class _SplashScreenState extends State<SplashScreen> {
   void initState() {
     super.initState();
     Timer(const Duration(milliseconds: 1400), () {
-      if (mounted) Navigator.of(context).pushReplacementNamed('/home');
+      if (mounted) Navigator.of(context).pushReplacementNamed('/login');
     });
   }
 
@@ -42,12 +42,20 @@ class _SplashScreenState extends State<SplashScreen> {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(28),
                 ),
-                child: const Icon(Icons.local_shipping_rounded, color: AppColors.teal, size: 46),
+                child: const Icon(
+                  Icons.local_shipping_rounded,
+                  color: AppColors.teal,
+                  size: 46,
+                ),
               ),
               const SizedBox(height: 20),
               const Text(
                 'Mitra Kirim',
-                style: TextStyle(color: Colors.white, fontSize: 29, fontWeight: FontWeight.w800),
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 29,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
               const SizedBox(height: 7),
               const Text(
@@ -58,7 +66,10 @@ class _SplashScreenState extends State<SplashScreen> {
               const SizedBox(
                 width: 22,
                 height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
               ),
             ],
           ),

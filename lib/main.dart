@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_shell.dart';
 import 'app_theme.dart';
+import 'auth.dart';
 import 'splash.dart';
 
 void main() {
@@ -18,7 +19,12 @@ class MitraKirimApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       home: const SplashScreen(),
-      routes: {'/home': (_) => const AppShell()},
+      routes: {
+        '/login': (_) => const AuthPage(),
+        '/register': (_) => const AuthPage(initialView: 'register'),
+        '/forgot-password': (_) => const AuthPage(initialView: 'forgot'),
+        '/home': (_) => const AppShell(),
+      },
     );
   }
 }
