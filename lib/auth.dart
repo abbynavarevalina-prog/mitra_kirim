@@ -106,7 +106,9 @@ class _AuthPageState extends State<AuthPage> {
     } else if (_province == null) {
       error = 'Pilih provinsi asal toko';
     } else if (_registerIdentifierController.text.trim().isEmpty) {
-      error = 'Email atau nomor HP wajib diisi';
+      error = 'Email Gmail wajib diisi';
+    } else if (!_isValidGmail(_registerIdentifierController.text)) {
+      error = 'Masukkan email Gmail yang valid (@gmail.com)';
     } else if (_registerPasswordController.text.length < 8) {
       error = 'Kata sandi minimal 8 karakter';
     } else if (!_acceptedTerms) {
@@ -296,17 +298,16 @@ class _AuthPageState extends State<AuthPage> {
                 ),
                 const SizedBox(height: 18),
                 _FormLabel(
-                  label: 'Email atau Nomor HP',
+                  label: 'Email Gmail',
                   child: TextFormField(
                     controller: _loginIdentifierController,
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.next,
                     decoration: const InputDecoration(
-                      hintText: 'Masukkan email',
+                      hintText: 'Masukkan email Gmail',
                       prefixIcon: Icon(Icons.person_outline),
                     ),
-                    validator: (value) =>
-                        _required(value, 'Email atau nomor HP'),
+                    validator: _gmailValidator,
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -517,14 +518,15 @@ class _AuthPageState extends State<AuthPage> {
                 ),
               );
               final emailField = _FormLabel(
-                label: 'Email atau Nomor HP',
+                label: 'Email Gmail',
                 child: TextFormField(
                   controller: _registerIdentifierController,
                   keyboardType: TextInputType.emailAddress,
                   decoration: inputDecoration.copyWith(
-                    hintText: 'Masukkan email',
+                    hintText: 'Masukkan email Gmail',
                     prefixIcon: const Icon(Icons.person_outline),
                   ),
+                  validator: _gmailValidator,
                 ),
               );
               final passwordField = _FormLabel(
@@ -676,25 +678,25 @@ class _AuthPageState extends State<AuthPage> {
         ),
         const SizedBox(height: 4),
         const Text(
-          'Masukkan email atau nomor HP yang terdaftar di Mitra Kirim.',
+          'Masukkan email Gmail yang terdaftar di Mitra Kirim.',
           style: TextStyle(color: AppColors.muted, fontSize: 13, height: 1.45),
         ),
         SizedBox(height: isCompact ? 10 : 16),
         _FormLabel(
-          label: 'Email atau Nomor HP Terdaftar',
+          label: 'Email Gmail Terdaftar',
           child: TextFormField(
             controller: _forgotIdentifierController,
             keyboardType: TextInputType.emailAddress,
             decoration: const InputDecoration(
-              hintText: 'Masukkan email terdaftar',
+              hintText: 'Masukkan email Gmail terdaftar',
               prefixIcon: Icon(Icons.mail_outline),
             ),
-            validator: (value) => _required(value, 'Email atau nomor HP'),
+            validator: _gmailValidator,
           ),
         ),
         SizedBox(height: isCompact ? 8 : 10),
         const Text(
-          'Kode OTP akan dikirim otomatis ke kontak yang dimasukkan.',
+          'Kode OTP akan dikirim otomatis ke email Gmail yang dimasukkan.',
           style: TextStyle(color: AppColors.muted, fontSize: 12, height: 1.4),
         ),
         SizedBox(height: isCompact ? 10 : 18),
@@ -734,7 +736,7 @@ class _AuthPageState extends State<AuthPage> {
                     ),
                     SizedBox(height: 4),
                     Text(
-                      'Kode tidak dikirim sungguhan. Sambungkan backend untuk mengirim OTP.',
+                      'Kode tidak dikirim sungguhan ke email Gmail. Sambungkan backend untuk mengirim OTP.',
                       style: TextStyle(color: AppColors.muted, fontSize: 12),
                     ),
                   ],
@@ -823,6 +825,21 @@ class _AuthPageState extends State<AuthPage> {
 
   String? _required(String? value, String label) {
     if (value == null || value.trim().isEmpty) return '$label wajib diisi';
+    return null;
+  }
+
+  bool _isValidGmail(String? value) {
+    if (value == null) return false;
+    return RegExp(r'^[^@\s]+@gmail\.com$', caseSensitive: false)
+        .hasMatch(value.trim().toLowerCase());
+  }
+
+  String? _gmailValidator(String? value) {
+    final requiredError = _required(value, 'Email Gmail');
+    if (requiredError != null) return requiredError;
+    if (!_isValidGmail(value)) {
+      return 'Masukkan email Gmail yang valid (@gmail.com)';
+    }
     return null;
   }
 
