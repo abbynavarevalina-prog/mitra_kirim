@@ -11,6 +11,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await ApiService.init(); // muat token login yang tersimpan
   await MerchantData.init();
+  await ThemeController.init();
   runApp(const MitraKirimApp());
 }
 

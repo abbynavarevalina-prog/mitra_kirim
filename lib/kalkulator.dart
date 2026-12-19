@@ -98,7 +98,8 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
       return;
     }
     final total = distribusi.values.fold<num>(0, (sum, v) => sum + (v as num));
-    final tinggi = ((distribusi['Tinggi'] ?? 0) + (distribusi['Kritis'] ?? 0)) as num;
+    final tinggi =
+        ((distribusi['Tinggi'] ?? 0) + (distribusi['Kritis'] ?? 0)) as num;
     final sedang = (distribusi['Sedang'] ?? 0) as num;
     final pctTinggi = total > 0 ? tinggi / total : 0;
     final pctSedang = total > 0 ? sedang / total : 0;
@@ -115,7 +116,8 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
   }
 
   int? get _estimasiOngkir {
-    final value = _routeStats?['estimasi_ongkir'] ?? _routeStats?['rata_rata_ongkir'];
+    final value =
+        _routeStats?['estimasi_ongkir'] ?? _routeStats?['rata_rata_ongkir'];
     return value is num ? value.round() : null;
   }
 
@@ -315,10 +317,7 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
               children: [
                 SectionTitle(
                   'Hasil Analisis Rute',
-                  trailing: _StatusPill(
-                    label: _riskLabel,
-                    color: _riskColor,
-                  ),
+                  trailing: _StatusPill(label: _riskLabel, color: _riskColor),
                 ),
                 const SizedBox(height: 13),
                 Row(
@@ -335,7 +334,8 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
                     Expanded(
                       child: _ResultTile(
                         label: 'Estimasi Durasi',
-                        value: _estimasiDurasi ??
+                        value:
+                            _estimasiDurasi ??
                             (_loadingRoute ? 'Memuat…' : '-'),
                       ),
                     ),
@@ -633,6 +633,7 @@ class _CourierRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkTheme;
     return Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(14),
@@ -643,8 +644,10 @@ class _CourierRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
           decoration: BoxDecoration(
             color: selected
-                ? AppColors.mint.withValues(alpha: .65)
-                : AppColors.cream,
+                ? (isDark
+                      ? AppColors.darkPrimary.withValues(alpha: .16)
+                      : AppColors.mint.withValues(alpha: .65))
+                : (isDark ? AppColors.darkSurface : AppColors.cream),
             borderRadius: BorderRadius.circular(14),
           ),
           child: Row(

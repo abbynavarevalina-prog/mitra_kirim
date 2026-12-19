@@ -142,23 +142,15 @@ class _KurirPageState extends State<KurirPage> {
           AppCard(
             child: Column(
               children: [
-                _provinceDropdown(
-                  'Provinsi Asal',
-                  _origin,
-                  (value) {
-                    setState(() => _origin = value);
-                    _loadCouriers();
-                  },
-                ),
+                _provinceDropdown('Provinsi Asal', _origin, (value) {
+                  setState(() => _origin = value);
+                  _loadCouriers();
+                }),
                 const SizedBox(height: 12),
-                _provinceDropdown(
-                  'Provinsi Tujuan',
-                  _destination,
-                  (value) {
-                    setState(() => _destination = value);
-                    _loadCouriers();
-                  },
-                ),
+                _provinceDropdown('Provinsi Tujuan', _destination, (value) {
+                  setState(() => _destination = value);
+                  _loadCouriers();
+                }),
                 const SizedBox(height: 8),
                 Align(
                   alignment: Alignment.centerLeft,
@@ -186,10 +178,7 @@ class _KurirPageState extends State<KurirPage> {
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(
                 _loadError!,
-                style: const TextStyle(
-                  color: AppColors.muted,
-                  fontSize: 12,
-                ),
+                style: const TextStyle(color: AppColors.muted, fontSize: 12),
               ),
             )
           else
@@ -197,8 +186,7 @@ class _KurirPageState extends State<KurirPage> {
               _CourierCard(
                 courier: courier,
                 selected: courier.name == _selectedCourier,
-                onTap: () =>
-                    setState(() => _selectedCourier = courier.name),
+                onTap: () => setState(() => _selectedCourier = courier.name),
               ),
               const SizedBox(height: 10),
             ],
@@ -333,8 +321,13 @@ class _CourierCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkTheme;
     return Material(
-      color: selected ? AppColors.mint.withValues(alpha: .65) : Colors.white,
+      color: selected
+          ? (isDark
+                ? AppColors.darkPrimary.withValues(alpha: .16)
+                : AppColors.mint.withValues(alpha: .65))
+          : context.themeSurface,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: onTap,
@@ -357,7 +350,9 @@ class _CourierCard extends StatelessWidget {
                     width: 43,
                     height: 43,
                     decoration: BoxDecoration(
-                      color: selected ? Colors.white : AppColors.cream,
+                      color: selected
+                          ? context.themeSurface
+                          : (isDark ? AppColors.darkSurface : AppColors.cream),
                       borderRadius: BorderRadius.circular(13),
                     ),
                     child: Icon(courier.icon, color: AppColors.teal),

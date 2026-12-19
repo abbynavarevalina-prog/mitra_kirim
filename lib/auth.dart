@@ -1155,7 +1155,7 @@ class _BrandBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 7),
                 if (!compact)
-                  const Text(
+                  Text(
                     'Mitra Kirim',
                     style: TextStyle(
                       color: Colors.white,
@@ -1206,13 +1206,14 @@ class _AuthCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkTheme;
     return Container(
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.line),
+        border: Border.all(color: isDark ? AppColors.darkLine : AppColors.line),
         boxShadow: [
           BoxShadow(
             color: AppColors.ink.withValues(alpha: .04),
@@ -1313,9 +1314,9 @@ class _PageHeader extends StatelessWidget {
           tooltip: 'Kembali',
           icon: const Icon(Icons.arrow_back),
           style: IconButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: AppColors.ink,
-            side: const BorderSide(color: AppColors.line),
+            backgroundColor: context.themeSurface,
+            foregroundColor: context.themeText,
+            side: BorderSide(color: context.themeLine),
           ),
         ),
         const SizedBox(width: 10),
