@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -41,6 +44,9 @@ class _AuthPageState extends State<AuthPage> {
   bool _isLoadingRegister = false;
   bool _otpError = false;
   int _forgotStep = 1;
+  Map<String, dynamic>? _coverage;
+  bool _checkingCoverage = false;
+  Timer? _coverageDebounce;
 
   @override
   void initState() {
@@ -59,7 +65,38 @@ class _AuthPageState extends State<AuthPage> {
     _forgotIdentifierController.dispose();
     _forgotOtpController.dispose();
     _newPasswordController.dispose();
+    _coverageDebounce?.cancel();
     super.dispose();
+  }
+
+  void _onCoverageFieldChanged() {
+    _coverageDebounce?.cancel();
+    _coverageDebounce = Timer(
+      const Duration(milliseconds: 400),
+      _checkCoverage,
+    );
+  }
+
+  Future<void> _checkCoverage() async {
+    final kategori = _category;
+    final provinsi = _province;
+    if (kategori == null || provinsi == null) {
+      setState(() => _coverage = null);
+      return;
+    }
+    setState(() => _checkingCoverage = true);
+    try {
+      final res = await ApiService.dataCoverage(kategori, provinsi);
+      if (!mounted) return;
+      setState(() {
+        _coverage = res.statusCode == 200
+            ? jsonDecode(res.body) as Map<String, dynamic>
+            : null;
+        _checkingCoverage = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _checkingCoverage = false);
+    }
   }
 
   void _snack(String message) {
@@ -484,7 +521,10 @@ class _AuthPageState extends State<AuthPage> {
                       )
                       .toList(),
                   onChanged: (value) {
-                    if (value != null) setState(() => _category = value);
+                    if (value != null) {
+                      setState(() => _category = value);
+                      _onCoverageFieldChanged();
+                    }
                   },
                 ),
               );
@@ -512,7 +552,10 @@ class _AuthPageState extends State<AuthPage> {
                       )
                       .toList(),
                   onChanged: (value) {
-                    if (value != null) setState(() => _province = value);
+                    if (value != null) {
+                      setState(() => _province = value);
+                      _onCoverageFieldChanged();
+                    }
                   },
                 ),
               );
@@ -566,6 +609,14 @@ class _AuthPageState extends State<AuthPage> {
                     categoryField,
                   if (!twoColumn) gap,
                   if (!twoColumn) provinceField,
+                  if (_checkingCoverage)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 6),
+                      child: LinearProgressIndicator(),
+                    )
+                  else if (_coverage != null &&
+                      _coverage!['tersedia'] == false)
+                    _CoverageWarning(coverage: _coverage!),
                   gap,
                   if (isDesktop)
                     pair(emailField, passwordField)
@@ -1340,6 +1391,60 @@ class _PageHeader extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _CoverageWarning extends StatelessWidget {
+  const _CoverageWarning({required this.coverage});
+
+  final Map<String, dynamic> coverage;
+
+  @override
+  Widget build(BuildContext context) {
+    final totalKategori = coverage['total_kategori'];
+    final totalProvinsi = coverage['total_provinsi'];
+
+    final String pesan;
+    if (totalKategori is num && totalKategori == 0) {
+      pesan =
+          'Kategori produk ini belum punya data transaksi sama sekali di dataset.';
+    } else if (totalProvinsi is num && totalProvinsi == 0) {
+      pesan =
+          'Provinsi ini belum punya data transaksi sama sekali di dataset.';
+    } else {
+      pesan =
+          'Belum ada transaksi untuk kombinasi kategori & provinsi ini. '
+          'Setelah daftar, yang ditampilkan adalah data provinsi secara umum.';
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.orange.withValues(alpha: .08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: AppColors.orange.withValues(alpha: .35),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.warning_amber_rounded,
+            color: AppColors.orange,
+            size: 20,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              pesan,
+              style: const TextStyle(fontSize: 11, height: 1.4),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -139,6 +139,15 @@ class ApiService {
       _send('GET', '/api/stats/charts', query: filter);
   static Future<http.Response> filterOptions() =>
       _send('GET', '/api/meta/filters');
+  static Future<http.Response> dataCoverage(
+    String kategori,
+    String provinsi,
+  ) =>
+      _send(
+        'GET',
+        '/api/meta/data-coverage',
+        query: {'kategori': kategori, 'provinsi': provinsi},
+      );
   static Future<http.Response> reviews([Map<String, String>? query]) =>
       _send('GET', '/api/reviews', query: query);
   static Future<http.Response> transactions([Map<String, String>? query]) =>
