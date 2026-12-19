@@ -1,5 +1,15 @@
 import 'package:flutter/material.dart';
 
+class ThemeController {
+  ThemeController._();
+
+  static final ValueNotifier<bool> isDark = ValueNotifier<bool>(false);
+
+  static void toggle() {
+    isDark.value = !isDark.value;
+  }
+}
+
 class AppColors {
   static const teal = Color(0xFF176D66);
   static const darkTeal = Color(0xFF07564F);
@@ -46,10 +56,33 @@ class AppTheme {
       ),
     ),
   );
+
+  static ThemeData get dark => ThemeData(
+    useMaterial3: true,
+    brightness: Brightness.dark,
+    scaffoldBackgroundColor: const Color(0xFF17201F),
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: AppColors.teal,
+      brightness: Brightness.dark,
+      primary: const Color(0xFF65BCAF),
+      surface: const Color(0xFF24302F),
+    ),
+    fontFamily: 'Roboto',
+    appBarTheme: const AppBarTheme(
+      backgroundColor: Color(0xFF17201F),
+      foregroundColor: Colors.white,
+      elevation: 0,
+      centerTitle: false,
+    ),
+  );
 }
 
 class AppCard extends StatelessWidget {
-  const AppCard({super.key, required this.child, this.padding = const EdgeInsets.all(16)});
+  const AppCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+  });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -126,7 +159,9 @@ class PrimaryButton extends StatelessWidget {
           backgroundColor: AppColors.teal,
           foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
         ),
       ),
     );
@@ -155,7 +190,10 @@ class PageHeading extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Text(subtitle, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+          Text(
+            subtitle,
+            style: const TextStyle(color: AppColors.muted, fontSize: 13),
+          ),
         ],
       ),
     );

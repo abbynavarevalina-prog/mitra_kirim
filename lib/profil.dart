@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import 'api_service.dart';
 import 'app_theme.dart';
@@ -73,13 +76,31 @@ class _ProfilPageState extends State<ProfilPage> {
             ),
             child: Row(
               children: [
-                const CircleAvatar(
-                  radius: 27,
-                  backgroundColor: Colors.white,
-                  child: Icon(
-                    Icons.storefront,
-                    color: AppColors.teal,
-                    size: 27,
+                GestureDetector(
+                  onTap: () => _showPhotoMenu(profile),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      _ProfileAvatar(profile: profile),
+                      Positioned(
+                        right: -3,
+                        bottom: -3,
+                        child: Container(
+                          width: 28,
+                          height: 28,
+                          decoration: BoxDecoration(
+                            color: AppColors.mint,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 2),
+                          ),
+                          child: const Icon(
+                            Icons.camera_alt,
+                            color: AppColors.teal,
+                            size: 14,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 SizedBox(width: 13),
@@ -295,6 +316,213 @@ class _ProfilPageState extends State<ProfilPage> {
     );
   }
 
+  Future<void> _pickPhoto(MerchantProfile profile, ImageSource source) async {
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(
+      source: source,
+      maxWidth: 1200,
+      imageQuality: 88,
+    );
+    if (picked == null) return;
+    final bytes = await picked.readAsBytes();
+    await MerchantData.updateProfile(
+      profile.copyWith(photoBase64: base64Encode(bytes), avatarKey: ''),
+    );
+  }
+
+  void _showPhotoMenu(MerchantProfile profile) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        return SafeArea(
+          top: false,
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 520),
+            margin: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Ganti Foto Profil',
+                          style: TextStyle(
+                            color: AppColors.ink,
+                            fontSize: 21,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(sheetContext),
+                        icon: const Icon(Icons.close),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  _PhotoMenuTile(
+                    icon: Icons.photo_library_outlined,
+                    iconColor: const Color(0xFF4B87C5),
+                    backgroundColor: const Color(0xFFDDEAFF),
+                    title: 'Ganti Foto dari Galeri',
+                    subtitle: 'Pilih foto toko dari perangkat',
+                    onTap: () async {
+                      Navigator.pop(sheetContext);
+                      await _pickPhoto(profile, ImageSource.gallery);
+                    },
+                  ),
+                  const SizedBox(height: 9),
+                  _PhotoMenuTile(
+                    icon: Icons.camera_alt_outlined,
+                    iconColor: const Color(0xFF15805D),
+                    backgroundColor: const Color(0xFFDDF3E8),
+                    title: 'Ambil dari Kamera',
+                    subtitle: 'Foto langsung dengan kamera',
+                    onTap: () async {
+                      Navigator.pop(sheetContext);
+                      await _pickPhoto(profile, ImageSource.camera);
+                    },
+                  ),
+                  const SizedBox(height: 9),
+                  _PhotoMenuTile(
+                    icon: Icons.tune,
+                    iconColor: const Color(0xFFE68A22),
+                    backgroundColor: const Color(0xFFFFEDD4),
+                    title: 'Atur Ukuran & Posisi Foto',
+                    subtitle: 'Perbesar, perkecil, atau sesuaikan ukuran',
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      _showPhotoAdjust(profile);
+                    },
+                  ),
+                  if (profile.photoBase64.isNotEmpty ||
+                      profile.avatarKey.isNotEmpty) ...[
+                    const SizedBox(height: 9),
+                    _PhotoMenuTile(
+                      icon: Icons.delete_outline,
+                      iconColor: const Color(0xFFC84A4A),
+                      backgroundColor: const Color(0xFFFFDCDC),
+                      title: 'Hapus Foto Profil',
+                      subtitle: 'Kembalikan ke ikon toko',
+                      onTap: () async {
+                        Navigator.pop(sheetContext);
+                        await MerchantData.updateProfile(
+                          profile.copyWith(photoBase64: '', avatarKey: ''),
+                        );
+                      },
+                    ),
+                  ],
+                  const SizedBox(height: 18),
+                  const Text(
+                    'Atau pilih ikon avatar:',
+                    style: TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      for (final key in [
+                        'pink',
+                        'purple',
+                        'blue',
+                        'green',
+                        'orange',
+                      ])
+                        GestureDetector(
+                          onTap: () async {
+                            Navigator.pop(sheetContext);
+                            await MerchantData.updateProfile(
+                              profile.copyWith(photoBase64: '', avatarKey: key),
+                            );
+                          },
+                          child: _AvatarChoice(avatarKey: key),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _showPhotoAdjust(MerchantProfile profile) {
+    var size = profile.photoSize;
+    var scale = profile.photoScale;
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Atur Ukuran Foto'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _ProfileAvatar(
+                profile: profile.copyWith(photoSize: size, photoScale: scale),
+              ),
+              const SizedBox(height: 18),
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: Text('Ukuran lingkaran'),
+              ),
+              Slider(
+                value: size,
+                min: 44,
+                max: 72,
+                divisions: 28,
+                label: '${size.round()}',
+                onChanged: (value) => setDialogState(() => size = value),
+              ),
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: Text('Skala foto'),
+              ),
+              Slider(
+                value: scale,
+                min: 0.8,
+                max: 1.8,
+                divisions: 10,
+                label: '${scale.toStringAsFixed(1)}x',
+                onChanged: (value) => setDialogState(() => scale = value),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                Navigator.pop(dialogContext);
+                await MerchantData.updateProfile(
+                  profile.copyWith(photoSize: size, photoScale: scale),
+                );
+              },
+              child: const Text('Simpan'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _showSimulation(BuildContext context, SavedSimulation simulation) {
     showDialog<void>(
       context: context,
@@ -315,6 +543,155 @@ class _ProfilPageState extends State<ProfilPage> {
             child: const Text('Tutup'),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ProfileAvatar extends StatelessWidget {
+  const _ProfileAvatar({required this.profile});
+
+  final MerchantProfile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = profile.photoSize;
+    Widget child;
+    if (profile.photoBase64.isNotEmpty) {
+      child = ClipOval(
+        child: Transform.scale(
+          scale: profile.photoScale,
+          child: Image.memory(
+            base64Decode(profile.photoBase64),
+            fit: BoxFit.cover,
+            width: size,
+            height: size,
+          ),
+        ),
+      );
+    } else if (profile.avatarKey.isNotEmpty) {
+      final color = _avatarColor(profile.avatarKey);
+      child = CircleAvatar(
+        radius: size / 2,
+        backgroundColor: color.withValues(alpha: .16),
+        child: Icon(
+          Icons.face_retouching_natural,
+          color: color,
+          size: size * .52,
+        ),
+      );
+    } else {
+      child = CircleAvatar(
+        radius: size / 2,
+        backgroundColor: Colors.white,
+        child: Icon(Icons.storefront, color: AppColors.teal, size: size * .52),
+      );
+    }
+    return SizedBox(width: size, height: size, child: child);
+  }
+
+  static Color _avatarColor(String key) {
+    return switch (key) {
+      'pink' => const Color(0xFFE94A91),
+      'purple' => const Color(0xFF8A4FC7),
+      'blue' => const Color(0xFF4A96D8),
+      'green' => const Color(0xFF50A858),
+      'orange' => const Color(0xFFE58A22),
+      _ => AppColors.teal,
+    };
+  }
+}
+
+class _AvatarChoice extends StatelessWidget {
+  const _AvatarChoice({required this.avatarKey});
+
+  final String avatarKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = _ProfileAvatar._avatarColor(avatarKey);
+    return Container(
+      width: 54,
+      height: 54,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .12),
+        shape: BoxShape.circle,
+      ),
+      child: Icon(Icons.face_retouching_natural, color: color, size: 34),
+    );
+  }
+}
+
+class _PhotoMenuTile extends StatelessWidget {
+  const _PhotoMenuTile({
+    required this.icon,
+    required this.iconColor,
+    required this.backgroundColor,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final Color backgroundColor;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF7F8FA),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: backgroundColor,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: iconColor, size: 23),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: AppColors.muted),
+            ],
+          ),
+        ),
       ),
     );
   }

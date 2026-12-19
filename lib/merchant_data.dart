@@ -10,6 +10,10 @@ class MerchantProfile {
     this.email = '',
     this.category = '',
     this.province = '',
+    this.photoBase64 = '',
+    this.avatarKey = '',
+    this.photoSize = 54,
+    this.photoScale = 1,
   });
 
   final String fullName;
@@ -17,6 +21,34 @@ class MerchantProfile {
   final String email;
   final String category;
   final String province;
+  final String photoBase64;
+  final String avatarKey;
+  final double photoSize;
+  final double photoScale;
+
+  MerchantProfile copyWith({
+    String? fullName,
+    String? shopName,
+    String? email,
+    String? category,
+    String? province,
+    String? photoBase64,
+    String? avatarKey,
+    double? photoSize,
+    double? photoScale,
+  }) {
+    return MerchantProfile(
+      fullName: fullName ?? this.fullName,
+      shopName: shopName ?? this.shopName,
+      email: email ?? this.email,
+      category: category ?? this.category,
+      province: province ?? this.province,
+      photoBase64: photoBase64 ?? this.photoBase64,
+      avatarKey: avatarKey ?? this.avatarKey,
+      photoSize: photoSize ?? this.photoSize,
+      photoScale: photoScale ?? this.photoScale,
+    );
+  }
 
   String get greetingName {
     if (shopName.trim().isNotEmpty) return shopName.trim();
@@ -40,6 +72,10 @@ class MerchantProfile {
         'provinsi_penjual',
         'province',
       ]),
+      photoBase64: _firstString(json, ['foto_toko', 'photo_base64']),
+      avatarKey: _firstString(json, ['avatar_toko', 'avatar_key']),
+      photoSize: _firstDouble(json, ['ukuran_foto', 'photo_size'], 54),
+      photoScale: _firstDouble(json, ['skala_foto', 'photo_scale'], 1),
     );
   }
 
@@ -49,6 +85,10 @@ class MerchantProfile {
     'email': email,
     'kategori_produk': category,
     'provinsi_asal': province,
+    'foto_toko': photoBase64,
+    'avatar_toko': avatarKey,
+    'ukuran_foto': photoSize.toString(),
+    'skala_foto': photoScale.toString(),
   };
 
   static String _firstString(Map<String, dynamic> json, List<String> keys) {
@@ -57,6 +97,22 @@ class MerchantProfile {
       if (value is String && value.trim().isNotEmpty) return value.trim();
     }
     return '';
+  }
+
+  static double _firstDouble(
+    Map<String, dynamic> json,
+    List<String> keys,
+    double fallback,
+  ) {
+    for (final key in keys) {
+      final value = json[key];
+      if (value is num) return value.toDouble();
+      if (value is String) {
+        final parsed = double.tryParse(value);
+        if (parsed != null) return parsed;
+      }
+    }
+    return fallback;
   }
 }
 
@@ -143,6 +199,18 @@ class MerchantData {
       _profileKey(account),
       jsonEncode(value.toJson()),
     );
+  }
+
+  static Future<void> updateProfile(MerchantProfile value) async {
+    final preferences = await SharedPreferences.getInstance();
+    final account = _activeAccount.isEmpty
+        ? _normalizeAccount(value.email)
+        : _activeAccount;
+    await preferences.setString(
+      _profileKey(account),
+      jsonEncode(value.toJson()),
+    );
+    profile.value = value;
   }
 
   static Future<void> activateAccount(

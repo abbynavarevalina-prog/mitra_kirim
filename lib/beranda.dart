@@ -35,6 +35,21 @@ class _BerandaPageState extends State<BerandaPage> {
 
   void _onProfileChanged() => _loadSummary(MerchantData.profile.value);
 
+  Future<void> _openCouriers(BuildContext context) async {
+    final selectedCourier = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => KurirPage(
+          initialOrigin: MerchantData.profile.value.province,
+          category: MerchantData.profile.value.category,
+        ),
+      ),
+    );
+    if (!context.mounted || selectedCourier == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Simulasi $selectedCourier tersimpan di Profil.')),
+    );
+  }
+
   Future<void> _loadSummary(MerchantProfile profile) async {
     final version = ++_loadVersion;
     if (mounted) {
@@ -60,21 +75,6 @@ class _BerandaPageState extends State<BerandaPage> {
     }
   }
 
-  Future<void> _openCouriers(BuildContext context) async {
-    final selectedCourier = await Navigator.of(context).push<String>(
-      MaterialPageRoute(
-        builder: (_) => KurirPage(
-          initialOrigin: MerchantData.profile.value.province,
-          category: MerchantData.profile.value.category,
-        ),
-      ),
-    );
-    if (!context.mounted || selectedCourier == null) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Simulasi $selectedCourier tersimpan di Profil.')),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<MerchantProfile>(
@@ -94,8 +94,8 @@ class _BerandaPageState extends State<BerandaPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Mitra Kirim',
-                      style: TextStyle(
+                      profile.greetingName,
+                      style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         color: AppColors.ink,
                       ),
@@ -110,12 +110,15 @@ class _BerandaPageState extends State<BerandaPage> {
                 ),
               ),
               OutlinedButton.icon(
-                onPressed: () => _openCouriers(context),
-                icon: const Icon(Icons.wb_sunny_outlined, size: 16),
+                onPressed: ThemeController.toggle,
+                icon: Icon(
+                  ThemeController.isDark.value
+                      ? Icons.nightlight_round
+                      : Icons.wb_sunny_outlined,
+                  size: 16,
+                ),
                 label: Text(
-                  profile.province.isEmpty
-                      ? 'Pilih provinsi'
-                      : profile.province,
+                  ThemeController.isDark.value ? 'Tema Gelap' : 'Tema Terang',
                 ),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.teal,
@@ -142,10 +145,22 @@ class _BerandaPageState extends State<BerandaPage> {
                     children: [
                       Text(
                         'Halo, ${profile.greetingName}',
-                        style: TextStyle(color: Colors.white70, fontSize: 13),
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 13,
+                        ),
                       ),
-                      SizedBox(height: 5),
-                      Text(
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Selamat datang di Mitra Kirim',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      const Text(
                         'Pantau ongkir &\nkelola pesananmu hari ini.',
                         style: TextStyle(
                           color: Colors.white,

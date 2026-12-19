@@ -19,16 +19,23 @@ class MitraKirimApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Mitra Kirim',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      home: const SplashScreen(),
-      routes: {
-        '/login': (_) => const AuthPage(),
-        '/register': (_) => const AuthPage(initialView: 'register'),
-        '/forgot-password': (_) => const AuthPage(initialView: 'forgot'),
-        '/home': (_) => const AppShell(),
+    return ValueListenableBuilder<bool>(
+      valueListenable: ThemeController.isDark,
+      builder: (context, isDark, _) {
+        return MaterialApp(
+          title: 'Mitra Kirim',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
+          home: const SplashScreen(),
+          routes: {
+            '/login': (_) => const AuthPage(),
+            '/register': (_) => const AuthPage(initialView: 'register'),
+            '/forgot-password': (_) => const AuthPage(initialView: 'forgot'),
+            '/home': (_) => const AppShell(),
+          },
+        );
       },
     );
   }
