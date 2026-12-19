@@ -89,13 +89,13 @@ class _ProfilPageState extends State<ProfilPage> {
                           width: 28,
                           height: 28,
                           decoration: BoxDecoration(
-                            color: AppColors.mint,
+                            color: context.themeMint,
                             shape: BoxShape.circle,
                             border: Border.all(color: Colors.white, width: 2),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.camera_alt,
-                            color: AppColors.teal,
+                            color: context.themePrimary,
                             size: 14,
                           ),
                         ),
@@ -155,12 +155,12 @@ class _ProfilPageState extends State<ProfilPage> {
                   future: _summaryFuture,
                   builder: (context, snapshot) {
                     if (snapshot.hasError) {
-                      return const Text(
+                      return Text(
                         'Dataset belum terhubung. Jalankan backend untuk melihat jumlah transaksi yang sesuai dengan toko.',
                         style: TextStyle(
                           fontSize: 12,
                           height: 1.5,
-                          color: AppColors.muted,
+                          color: context.themeMuted,
                         ),
                       );
                     }
@@ -169,10 +169,10 @@ class _ProfilPageState extends State<ProfilPage> {
                     }
                     return Text(
                       '${snapshot.data!.totalTransactions} transaksi untuk kategori ${profile.category.isEmpty ? 'belum diatur' : profile.category} dengan provinsi asal ${profile.province.isEmpty ? 'belum diatur' : profile.province}.',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         height: 1.5,
-                        color: AppColors.ink,
+                        color: context.themeText,
                       ),
                     );
                   },
@@ -244,7 +244,7 @@ class _ProfilPageState extends State<ProfilPage> {
                     value: _churnNotifications,
                     onChanged: (value) =>
                         setState(() => _churnNotifications = value),
-                    activeThumbColor: AppColors.teal,
+                    activeThumbColor: context.themePrimary,
                     title: const Text(
                       'Notifikasi Risiko Churn',
                       style: TextStyle(
@@ -264,7 +264,7 @@ class _ProfilPageState extends State<ProfilPage> {
                   child: SwitchListTile(
                     value: _highRiskMode,
                     onChanged: (value) => setState(() => _highRiskMode = value),
-                    activeThumbColor: AppColors.teal,
+                    activeThumbColor: context.themePrimary,
                     title: const Text(
                       'Mode Kontras Tinggi',
                       style: TextStyle(
@@ -297,8 +297,8 @@ class _ProfilPageState extends State<ProfilPage> {
             icon: const Icon(Icons.info_outline),
             label: const Text('Tentang Mitra Kirim'),
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.teal,
-              side: const BorderSide(color: AppColors.line),
+              foregroundColor: context.themePrimary,
+              side: BorderSide(color: context.themeLine),
             ),
           ),
           const SizedBox(height: 8),
@@ -423,10 +423,10 @@ class _ProfilPageState extends State<ProfilPage> {
                     ),
                   ],
                   const SizedBox(height: 18),
-                  const Text(
+                  Text(
                     'Atau pilih ikon avatar:',
                     style: TextStyle(
-                      color: AppColors.muted,
+                      color: context.themeMuted,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                     ),
@@ -688,7 +688,7 @@ class _PhotoMenuTile extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: AppColors.muted),
+              Icon(Icons.chevron_right, color: context.themeMuted),
             ],
           ),
         ),
@@ -707,13 +707,13 @@ class _InfoPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: AppColors.mint,
+        color: context.themeMint,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         label,
-        style: const TextStyle(
-          color: AppColors.teal,
+        style: TextStyle(
+          color: context.themePrimary,
           fontSize: 10,
           fontWeight: FontWeight.w700,
         ),
@@ -736,7 +736,7 @@ class _InfoRow extends StatelessWidget {
           width: 85,
           child: Text(
             label,
-            style: const TextStyle(color: AppColors.muted, fontSize: 10),
+            style: TextStyle(color: context.themeMuted, fontSize: 10),
           ),
         ),
         Expanded(
@@ -759,7 +759,7 @@ class _SimulationRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.cream,
+      color: context.themeSubtle,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onTap,
@@ -768,9 +768,9 @@ class _SimulationRow extends StatelessWidget {
           padding: const EdgeInsets.all(10),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.local_shipping_outlined,
-                color: AppColors.teal,
+                color: context.themePrimary,
                 size: 19,
               ),
               const SizedBox(width: 9),
@@ -788,15 +788,19 @@ class _SimulationRow extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       '${simulation.title} • ${simulation.category}',
-                      style: const TextStyle(
-                        color: AppColors.muted,
+                      style: TextStyle(
+                        color: context.themeMuted,
                         fontSize: 10,
                       ),
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, size: 18, color: AppColors.muted),
+              Icon(
+                Icons.chevron_right,
+                size: 18,
+                color: context.themeMuted,
+              ),
             ],
           ),
         ),

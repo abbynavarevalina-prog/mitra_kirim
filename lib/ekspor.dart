@@ -104,10 +104,12 @@ class _EksporPageState extends State<EksporPage> {
   }
 
   /// Rata-rata rating per bucket durasi: 1–3, 3–5, 5–7, >7 hari.
-  List<({String label, double value, Color color})> _durasiRating() {
-    const buckets = [
-      (label: '1–3 hari', max: 3.0, color: AppColors.teal),
-      (label: '3–5 hari', max: 5.0, color: AppColors.teal),
+  List<({String label, double value, Color color})> _durasiRating(
+    Color primary,
+  ) {
+    final buckets = [
+      (label: '1–3 hari', max: 3.0, color: primary),
+      (label: '3–5 hari', max: 5.0, color: primary),
       (label: '5–7 hari', max: 7.0, color: AppColors.orange),
       (label: '> 7 hari', max: double.infinity, color: AppColors.red),
     ];
@@ -134,12 +136,14 @@ class _EksporPageState extends State<EksporPage> {
     ];
   }
 
-  List<({String label, double percent, Color color})> _churnLegend() {
+  List<({String label, double percent, Color color})> _churnLegend(
+    Color primary,
+  ) {
     final dist = _dist('per_risiko_churn');
     final total = dist.values.fold<num>(0, (sum, v) => sum + v);
     if (total == 0) return const [];
     Color colorFor(String key) => switch (key) {
-      'Rendah' || 'Low' => AppColors.teal,
+      'Rendah' || 'Low' => primary,
       'Sedang' || 'Medium' => AppColors.orange,
       _ => AppColors.red,
     };
@@ -182,8 +186,8 @@ class _EksporPageState extends State<EksporPage> {
   @override
   Widget build(BuildContext context) {
     final total = _charts?['total'];
-    final durasiRating = _durasiRating();
-    final churnLegend = _churnLegend();
+    final durasiRating = _durasiRating(context.themePrimary);
+    final churnLegend = _churnLegend(context.themePrimary);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 22, 18, 24),
@@ -210,13 +214,13 @@ class _EksporPageState extends State<EksporPage> {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.mint,
+                      color: context.themeMint,
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: const Text(
+                    child: Text(
                       'Live 2026',
                       style: TextStyle(
-                        color: AppColors.teal,
+                        color: context.themePrimary,
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
                       ),
@@ -225,9 +229,9 @@ class _EksporPageState extends State<EksporPage> {
                 ],
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Data agregat pengiriman UMKM Indonesia',
-                style: TextStyle(color: AppColors.muted, fontSize: 12),
+                style: TextStyle(color: context.themeMuted, fontSize: 12),
               ),
               const SizedBox(height: 17),
               Row(
@@ -269,10 +273,14 @@ class _EksporPageState extends State<EksporPage> {
                 setState(() => _kategori = null);
                 _load();
               },
-              selectedColor: AppColors.teal,
+              selectedColor: context.themePrimary,
               labelStyle: TextStyle(
                 fontSize: 10,
-                color: _kategori == null ? Colors.white : AppColors.muted,
+                color: _kategori == null
+                    ? (context.isDarkTheme
+                          ? AppColors.darkBackground
+                          : Colors.white)
+                    : context.themeMuted,
               ),
               side: BorderSide.none,
             ),
@@ -284,10 +292,14 @@ class _EksporPageState extends State<EksporPage> {
                   setState(() => _kategori = item);
                   _load();
                 },
-                selectedColor: AppColors.teal,
+                selectedColor: context.themePrimary,
                 labelStyle: TextStyle(
                   fontSize: 10,
-                  color: _kategori == item ? Colors.white : AppColors.muted,
+                  color: _kategori == item
+                      ? (context.isDarkTheme
+                            ? AppColors.darkBackground
+                            : Colors.white)
+                      : context.themeMuted,
                 ),
                 side: BorderSide.none,
               ),
@@ -304,7 +316,7 @@ class _EksporPageState extends State<EksporPage> {
             child: Text(
               _error!,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.muted, fontSize: 12),
+              style: TextStyle(color: context.themeMuted, fontSize: 12),
             ),
           )
         else ...[
@@ -313,14 +325,17 @@ class _EksporPageState extends State<EksporPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SectionTitle(
+                SectionTitle(
                   'Durasi vs Rating',
-                  trailing: Icon(Icons.query_stats, color: AppColors.teal),
+                  trailing: Icon(
+                    Icons.query_stats,
+                    color: context.themePrimary,
+                  ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Rating rata-rata per bucket lama kirim',
-                  style: TextStyle(color: AppColors.muted, fontSize: 11),
+                  style: TextStyle(color: context.themeMuted, fontSize: 11),
                 ),
                 const SizedBox(height: 12),
                 for (final bar in durasiRating)
@@ -373,11 +388,11 @@ class _EksporPageState extends State<EksporPage> {
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
-                              const Text(
+                              Text(
                                 'Risiko',
                                 style: TextStyle(
                                   fontSize: 10,
-                                  color: AppColors.muted,
+                                  color: context.themeMuted,
                                 ),
                               ),
                             ],
@@ -407,31 +422,31 @@ class _EksporPageState extends State<EksporPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SectionTitle(
+                SectionTitle(
                   'Peta Rating Provinsi',
-                  trailing: Icon(Icons.map_outlined, color: AppColors.teal),
+                  trailing: Icon(Icons.map_outlined, color: context.themePrimary),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Klik provinsi untuk melihat detail rating.',
-                  style: TextStyle(color: AppColors.muted, fontSize: 11),
+                  style: TextStyle(color: context.themeMuted, fontSize: 11),
                 ),
                 const SizedBox(height: 13),
                 Container(
                   height: 130,
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    color: AppColors.cream,
+                    color: context.themeSubtle,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Center(
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.public,
                           size: 54,
-                          color: AppColors.teal,
+                          color: context.themePrimary,
                         ),
                         const SizedBox(width: 12),
                         Column(
@@ -456,9 +471,9 @@ class _EksporPageState extends State<EksporPage> {
           const SectionTitle('Ulasan Terbaru'),
           const SizedBox(height: 8),
           if (_reviews.isEmpty)
-            const Text(
+            Text(
               'Belum ada ulasan untuk filter ini.',
-              style: TextStyle(color: AppColors.muted, fontSize: 12),
+              style: TextStyle(color: context.themeMuted, fontSize: 12),
             )
           else
             for (final row in _reviews) ...[
@@ -470,8 +485,8 @@ class _EksporPageState extends State<EksporPage> {
             icon: const Icon(Icons.file_download_outlined),
             label: const Text('Salin Ringkasan Data'),
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.teal,
-              side: const BorderSide(color: AppColors.teal),
+              foregroundColor: context.themePrimary,
+              side: BorderSide(color: context.themePrimary),
             ),
           ),
         ],
@@ -516,16 +531,16 @@ class _SummaryStat extends StatelessWidget {
       children: [
         Text(
           value,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
-            color: AppColors.ink,
+            color: context.themeText,
           ),
         ),
         const SizedBox(height: 3),
         Text(
           label,
-          style: const TextStyle(fontSize: 10, color: AppColors.muted),
+          style: TextStyle(fontSize: 10, color: context.themeMuted),
         ),
       ],
     );
@@ -553,7 +568,7 @@ class _RatingBar extends StatelessWidget {
             width: 56,
             child: Text(
               label,
-              style: const TextStyle(fontSize: 10, color: AppColors.muted),
+              style: TextStyle(fontSize: 10, color: context.themeMuted),
             ),
           ),
           Expanded(
@@ -563,7 +578,7 @@ class _RatingBar extends StatelessWidget {
                 value: value / 5,
                 minHeight: 8,
                 color: color,
-                backgroundColor: AppColors.line,
+                backgroundColor: context.themeLine,
               ),
             ),
           ),
@@ -634,11 +649,16 @@ class _ReviewCard extends StatelessWidget {
               CircleAvatar(
                 radius: 15,
                 backgroundColor: positive
-                    ? AppColors.mint
-                    : const Color(0xFFFFECE8),
+                    ? context.themeMint
+                    : (context.isDarkTheme
+                          ? AppColors.red.withValues(alpha: .14)
+                          : const Color(0xFFFFECE8)),
                 child: Text(
                   review.initials,
-                  style: const TextStyle(fontSize: 9, color: AppColors.teal),
+                  style: TextStyle(
+                    fontSize: 9,
+                    color: context.themePrimary,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -654,7 +674,7 @@ class _ReviewCard extends StatelessWidget {
               Text(
                 review.sentiment,
                 style: TextStyle(
-                  color: positive ? AppColors.teal : AppColors.red,
+                  color: positive ? context.themePrimary : AppColors.red,
                   fontSize: 10,
                 ),
               ),
@@ -663,10 +683,10 @@ class _ReviewCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             review.comment,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               height: 1.4,
-              color: AppColors.muted,
+              color: context.themeMuted,
             ),
           ),
         ],

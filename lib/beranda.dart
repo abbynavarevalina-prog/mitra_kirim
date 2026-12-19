@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
@@ -84,10 +86,7 @@ class _BerandaPageState extends State<BerandaPage> {
         children: [
           Row(
             children: [
-              const CircleAvatar(
-                backgroundColor: AppColors.mint,
-                child: Icon(Icons.storefront, color: AppColors.teal),
-              ),
+              _HeaderAvatar(profile: profile),
               const SizedBox(width: 11),
               Expanded(
                 child: Column(
@@ -121,8 +120,8 @@ class _BerandaPageState extends State<BerandaPage> {
                   ThemeController.isDark.value ? 'Tema Gelap' : 'Tema Terang',
                 ),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.teal,
-                  side: const BorderSide(color: AppColors.line),
+                  foregroundColor: context.themePrimary,
+                  side: BorderSide(color: context.themeLine),
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                 ),
               ),
@@ -133,8 +132,10 @@ class _BerandaPageState extends State<BerandaPage> {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(22),
-              gradient: const LinearGradient(
-                colors: [AppColors.teal, AppColors.darkTeal],
+              gradient: LinearGradient(
+                colors: context.isDarkTheme
+                    ? const [Color(0xFF0B332F), AppColors.darkTeal]
+                    : const [AppColors.teal, AppColors.darkTeal],
               ),
             ),
             child: Row(
@@ -147,25 +148,27 @@ class _BerandaPageState extends State<BerandaPage> {
                         'Halo, ${profile.greetingName}',
                         style: const TextStyle(
                           color: Colors.white70,
-                          fontSize: 13,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Selamat datang di Mitra Kirim',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 5),
                       const Text(
-                        'Pantau ongkir &\nkelola pesananmu hari ini.',
+                        'Selamat datang di Mitra Kirim',
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: 19,
+                          fontSize: 20,
+                          height: 1.2,
                           fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Pantau ongkir & kelola pesananmu hari ini.',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: .78),
+                          fontSize: 12.5,
+                          height: 1.45,
                         ),
                       ),
                     ],
@@ -202,7 +205,7 @@ class _BerandaPageState extends State<BerandaPage> {
                       ? 'Dataset belum terhubung'
                       : '${profile.category.isEmpty ? 'Pilih kategori' : profile.category} • ${profile.province.isEmpty ? 'Pilih provinsi' : profile.province}',
                   icon: Icons.receipt_long,
-                  color: AppColors.teal,
+                  color: context.themePrimary,
                 ),
               ),
               SizedBox(width: 10),
@@ -226,7 +229,7 @@ class _BerandaPageState extends State<BerandaPage> {
                   value: _percentLabel(_summary?.repeatOrderPercent),
                   detail: 'Transaksi repeat order',
                   icon: Icons.autorenew,
-                  color: AppColors.teal,
+                  color: context.themePrimary,
                 ),
               ),
               SizedBox(width: 10),
@@ -270,7 +273,7 @@ class _BerandaPageState extends State<BerandaPage> {
                   style: TextStyle(
                     fontSize: 13,
                     height: 1.45,
-                    color: AppColors.ink,
+                    color: context.themeText,
                   ),
                 ),
                 Align(
@@ -296,8 +299,8 @@ class _BerandaPageState extends State<BerandaPage> {
             icon: const Icon(Icons.local_shipping_outlined, size: 18),
             label: const Text('Cek Kurir Terbaik'),
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.teal,
-              side: const BorderSide(color: AppColors.line),
+              foregroundColor: context.themePrimary,
+              side: BorderSide(color: context.themeLine),
               padding: const EdgeInsets.symmetric(vertical: 13),
             ),
           ),
@@ -306,19 +309,19 @@ class _BerandaPageState extends State<BerandaPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SectionTitle(
+                SectionTitle(
                   'Filter Data Aktif',
                   trailing: Icon(
                     Icons.filter_alt_outlined,
-                    color: AppColors.teal,
+                    color: context.themePrimary,
                     size: 19,
                   ),
                 ),
                 const SizedBox(height: 10),
                 Text(
                   'Kategori: ${profile.category.isEmpty ? 'Belum diatur' : profile.category}\nProvinsi asal: ${profile.province.isEmpty ? 'Belum diatur' : profile.province}',
-                  style: const TextStyle(
-                    color: AppColors.muted,
+                  style: TextStyle(
+                    color: context.themeMuted,
                     fontSize: 12,
                     height: 1.6,
                   ),
@@ -372,7 +375,7 @@ class _MetricCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
-                  style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                  style: TextStyle(color: context.themeMuted, fontSize: 11),
                 ),
               ),
               Icon(icon, size: 17, color: color),
@@ -381,8 +384,8 @@ class _MetricCard extends StatelessWidget {
           const SizedBox(height: 9),
           Text(
             value,
-            style: const TextStyle(
-              color: AppColors.ink,
+            style: TextStyle(
+              color: context.themeText,
               fontSize: 18,
               fontWeight: FontWeight.w800,
             ),
@@ -398,6 +401,51 @@ class _MetricCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _HeaderAvatar extends StatelessWidget {
+  const _HeaderAvatar({required this.profile});
+
+  final MerchantProfile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    const size = 42.0;
+    if (profile.photoBase64.isNotEmpty) {
+      return ClipOval(
+        child: Image.memory(
+          base64Decode(profile.photoBase64),
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+        ),
+      );
+    }
+    final color = switch (profile.avatarKey) {
+      'pink' => const Color(0xFFE94A91),
+      'purple' => const Color(0xFF8A4FC7),
+      'blue' => const Color(0xFF4A96D8),
+      'green' => const Color(0xFF50A858),
+      'orange' => const Color(0xFFE58A22),
+      _ => null,
+    };
+    if (color != null) {
+      return CircleAvatar(
+        radius: size / 2,
+        backgroundColor: color.withValues(alpha: .16),
+        child: Icon(
+          Icons.face_retouching_natural,
+          color: color,
+          size: size * .52,
+        ),
+      );
+    }
+    return CircleAvatar(
+      radius: size / 2,
+      backgroundColor: context.themeMint,
+      child: Icon(Icons.storefront, color: context.themePrimary, size: 22),
     );
   }
 }

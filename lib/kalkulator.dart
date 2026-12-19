@@ -28,6 +28,7 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
   bool _loadingRoute = false;
   Map<String, dynamic>? _routeStats;
   List<_CourierStat> _courierStats = const [];
+  String? _routeSuggestion;
 
   static String get _initialOrigin {
     final province = MerchantData.profile.value.province;
@@ -58,6 +59,7 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
       _calculated = true;
       _loadingRoute = true;
       _routeStats = null;
+      _routeSuggestion = null;
       _courierStats = const [];
     });
     await _loadRouteData();
@@ -167,10 +169,17 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
       final list = couriers.values.map((c) => c.build()).toList()
         ..sort((a, b) => b.count.compareTo(a.count));
 
+      String? suggestion;
+      if (stats == null) {
+        suggestion = await _suggestDestination();
+      }
+      if (!mounted) return;
+
       _updateRisk(stats);
       setState(() {
         _routeStats = stats;
         _courierStats = list;
+        _routeSuggestion = suggestion;
         _selectedCourier =
             stats?['kurir_terbaik']?.toString() ??
             (list.isNotEmpty ? list.first.name : '');
@@ -184,6 +193,34 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
           content: Text('Data rute tidak dapat dimuat. Periksa koneksi.'),
         ),
       );
+    }
+  }
+
+  Future<String?> _suggestDestination() async {
+    try {
+      final res = await ApiService.transactions({
+        'provinsi_penjual': _origin,
+        'limit': '500',
+      });
+      if (res.statusCode != 200) return null;
+      final body = jsonDecode(res.body);
+      final rows = body is Map ? body['data'] : null;
+      if (rows is! List) return null;
+      final counts = <String, int>{};
+      for (final row in rows.whereType<Map<String, dynamic>>()) {
+        final dest = row['provinsi_pembeli']?.toString() ?? '';
+        if (dest.isEmpty || dest == _origin) continue;
+        counts[dest] = (counts[dest] ?? 0) + 1;
+      }
+      if (counts.isEmpty) return null;
+      final sorted = counts.entries.toList()
+        ..sort((a, b) => b.value.compareTo(a.value));
+      for (final entry in sorted) {
+        if (entry.key != _destination) return entry.key;
+      }
+      return null;
+    } catch (_) {
+      return null;
     }
   }
 
@@ -216,9 +253,11 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
                   _category = item;
                   _calculated = false;
                 }),
-                selectedColor: AppColors.mint,
+                selectedColor: context.themeMint,
                 labelStyle: TextStyle(
-                  color: item == _category ? AppColors.teal : AppColors.muted,
+                  color: item == _category
+                      ? context.themePrimary
+                      : context.themeMuted,
                   fontSize: 11,
                 ),
               ),
@@ -229,11 +268,15 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Row(
+              Row(
                 children: [
-                  Icon(Icons.route_outlined, color: AppColors.teal, size: 19),
-                  SizedBox(width: 8),
-                  Text(
+                  Icon(
+                    Icons.route_outlined,
+                    color: context.themePrimary,
+                    size: 19,
+                  ),
+                  const SizedBox(width: 8),
+                  const Text(
                     'Detail Pengiriman',
                     style: TextStyle(fontWeight: FontWeight.w800),
                   ),
@@ -253,11 +296,11 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
                       }),
                     ),
                   ),
-                  const Padding(
-                    padding: EdgeInsets.only(top: 18, left: 7, right: 7),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 18, left: 7, right: 7),
                     child: Icon(
                       Icons.arrow_forward,
-                      color: AppColors.teal,
+                      color: context.themePrimary,
                       size: 18,
                     ),
                   ),
@@ -317,7 +360,9 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
                   'Hasil Analisis Rute',
                   trailing: _StatusPill(
                     label: _riskLabel,
-                    color: _riskColor,
+                    color: _riskColor == AppColors.teal
+                        ? context.themePrimary
+                        : _riskColor,
                   ),
                 ),
                 const SizedBox(height: 13),
@@ -341,28 +386,81 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
                     ),
                   ],
                 ),
+                if (!_loadingRoute && _routeStats == null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.orange.withValues(alpha: .1),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: AppColors.orange.withValues(alpha: .3),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.info_outline,
+                              color: AppColors.orange,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                _routeSuggestion == null
+                                    ? 'Tidak ada data historis untuk rute $_origin → $_destination.'
+                                    : 'Belum ada data untuk rute ini. Tujuan terbanyak dari $_origin adalah $_routeSuggestion.',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  height: 1.4,
+                                  color: context.themeText,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (_routeSuggestion != null)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: () {
+                                setState(
+                                  () => _destination = _routeSuggestion!,
+                                );
+                                _loadRouteData();
+                              },
+                              child: Text('Pakai $_routeSuggestion'),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppColors.cream,
+                    color: context.themeSubtle,
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Row(
+                  child: Row(
                     children: [
-                      Icon(
+                      const Icon(
                         Icons.info_outline,
                         color: AppColors.orange,
                         size: 18,
                       ),
-                      SizedBox(width: 8),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Tarif merupakan estimasi. Harga akhir dapat berubah mengikuti kebijakan kurir.',
                           style: TextStyle(
                             fontSize: 11,
                             height: 1.4,
-                            color: AppColors.muted,
+                            color: context.themeMuted,
                           ),
                         ),
                       ),
@@ -384,11 +482,11 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
                     child: Center(child: CircularProgressIndicator()),
                   )
                 else if (_courierStats.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Text(
                       'Tidak ada data kurir untuk rute ini.',
-                      style: TextStyle(color: AppColors.muted, fontSize: 11),
+                      style: TextStyle(color: context.themeMuted, fontSize: 11),
                     ),
                   )
                 else
@@ -415,14 +513,18 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SectionTitle(
+                SectionTitle(
                   'Simulasi What-If',
-                  trailing: Icon(Icons.tune, color: AppColors.teal, size: 19),
+                  trailing: Icon(
+                    Icons.tune,
+                    color: context.themePrimary,
+                    size: 19,
+                  ),
                 ),
                 const SizedBox(height: 5),
-                const Text(
+                Text(
                   'Geser untuk melihat dampak subsidi terhadap margin.',
-                  style: TextStyle(color: AppColors.muted, fontSize: 12),
+                  style: TextStyle(color: context.themeMuted, fontSize: 12),
                 ),
                 Slider(
                   value: _subsidy,
@@ -431,26 +533,26 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
                   divisions: 10,
                   label: _rupiah(_subsidy.round()),
                   onChanged: (value) => setState(() => _subsidy = value),
-                  activeColor: AppColors.teal,
+                  activeColor: context.themePrimary,
                 ),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Rp0',
-                      style: TextStyle(color: AppColors.muted, fontSize: 10),
+                      style: TextStyle(color: context.themeMuted, fontSize: 10),
                     ),
                     Text(
                       'Subsidi ongkir   ${_rupiah(_subsidy.round())}',
-                      style: const TextStyle(
-                        color: AppColors.teal,
+                      style: TextStyle(
+                        color: context.themePrimary,
                         fontWeight: FontWeight.w700,
                         fontSize: 11,
                       ),
                     ),
-                    const Text(
+                    Text(
                       'Rp25.000',
-                      style: TextStyle(color: AppColors.muted, fontSize: 10),
+                      style: TextStyle(color: context.themeMuted, fontSize: 10),
                     ),
                   ],
                 ),
@@ -513,7 +615,7 @@ class _ResultTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.cream,
+        color: context.themeSubtle,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
@@ -521,13 +623,13 @@ class _ResultTile extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(color: AppColors.muted, fontSize: 11),
+            style: TextStyle(color: context.themeMuted, fontSize: 11),
           ),
           const SizedBox(height: 6),
           Text(
             value,
-            style: const TextStyle(
-              color: AppColors.ink,
+            style: TextStyle(
+              color: context.themeText,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -633,6 +735,7 @@ class _CourierRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkTheme;
     return Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(14),
@@ -643,15 +746,17 @@ class _CourierRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
           decoration: BoxDecoration(
             color: selected
-                ? AppColors.mint.withValues(alpha: .65)
-                : AppColors.cream,
+                ? (isDark
+                      ? AppColors.darkPrimary.withValues(alpha: .16)
+                      : AppColors.mint.withValues(alpha: .65))
+                : (isDark ? AppColors.darkSurface : AppColors.cream),
             borderRadius: BorderRadius.circular(14),
           ),
           child: Row(
             children: [
               Icon(
                 Icons.local_shipping_outlined,
-                color: selected ? AppColors.teal : AppColors.orange,
+                color: selected ? context.themePrimary : AppColors.orange,
                 size: 19,
               ),
               const SizedBox(width: 9),
@@ -679,13 +784,15 @@ class _CourierRow extends StatelessWidget {
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.teal,
+                              color: context.themePrimary,
                               borderRadius: BorderRadius.circular(20),
                             ),
-                            child: const Text(
+                            child: Text(
                               'Terbaik',
                               style: TextStyle(
-                                color: Colors.white,
+                                color: isDark
+                                    ? AppColors.darkBackground
+                                    : Colors.white,
                                 fontSize: 9,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -696,16 +803,16 @@ class _CourierRow extends StatelessWidget {
                     ),
                     Text(
                       'Estimasi $duration',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10,
-                        color: AppColors.muted,
+                        color: context.themeMuted,
                       ),
                     ),
                     Text(
                       subtitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 9,
-                        color: AppColors.muted,
+                        color: context.themeMuted,
                       ),
                     ),
                   ],
@@ -713,8 +820,8 @@ class _CourierRow extends StatelessWidget {
               ),
               Text(
                 price,
-                style: const TextStyle(
-                  color: AppColors.teal,
+                style: TextStyle(
+                  color: context.themePrimary,
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
                 ),

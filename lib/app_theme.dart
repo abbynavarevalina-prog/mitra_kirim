@@ -20,6 +20,29 @@ class AppColors {
   static const muted = Color(0xFF78837F);
   static const line = Color(0xFFECE8E2);
   static const red = Color(0xFFD95454);
+
+  static const darkBackground = Color(0xFF10211F);
+  static const darkSurface = Color(0xFF18312E);
+  static const darkPrimary = Color(0xFF65BCAF);
+  static const darkAccent = Color(0xFF82D0C4);
+  static const darkText = Color(0xFFF5F1E8);
+  static const darkMuted = Color(0xFFBAC8C3);
+  static const darkLine = Color(0xFF31504B);
+}
+
+extension AppThemeContext on BuildContext {
+  bool get isDarkTheme => Theme.of(this).brightness == Brightness.dark;
+  Color get themeSurface => isDarkTheme ? AppColors.darkSurface : Colors.white;
+  Color get themeText => isDarkTheme ? AppColors.darkText : AppColors.ink;
+  Color get themeMuted => isDarkTheme ? AppColors.darkMuted : AppColors.muted;
+  Color get themeLine => isDarkTheme ? AppColors.darkLine : AppColors.line;
+  Color get themePrimary =>
+      isDarkTheme ? AppColors.darkPrimary : AppColors.teal;
+  Color get themeMint => isDarkTheme
+      ? AppColors.darkPrimary.withValues(alpha: .16)
+      : AppColors.mint;
+  Color get themeSubtle =>
+      isDarkTheme ? AppColors.darkBackground : AppColors.cream;
 }
 
 class AppTheme {

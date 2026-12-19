@@ -100,8 +100,18 @@ class _AsistenPageState extends State<AsistenPage> {
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(20)),
-                child: const Text('AI Pintar', style: TextStyle(color: AppColors.teal, fontSize: 10, fontWeight: FontWeight.w700)),
+                decoration: BoxDecoration(
+                  color: context.themeMint,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  'AI Pintar',
+                  style: TextStyle(
+                    color: context.themePrimary,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ],
           ),
@@ -187,7 +197,12 @@ class _AsistenPageState extends State<AsistenPage> {
                 IconButton.filled(
                   onPressed: _isLoading ? null : _send,
                   icon: const Icon(Icons.send_rounded, size: 18),
-                  style: IconButton.styleFrom(backgroundColor: AppColors.teal, foregroundColor: Colors.white),
+                  style: IconButton.styleFrom(
+                    backgroundColor: context.themePrimary,
+                    foregroundColor: context.isDarkTheme
+                        ? AppColors.darkBackground
+                        : Colors.white,
+                  ),
                 ),
               ],
             ),
@@ -213,9 +228,9 @@ class _TypingBubble extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.themeSurface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.line),
+        border: Border.all(color: context.themeLine),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

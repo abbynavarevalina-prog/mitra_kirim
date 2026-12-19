@@ -293,9 +293,9 @@ class _AuthPageState extends State<AuthPage> {
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Masuk ke akun toko UMKM Anda',
-                  style: TextStyle(color: AppColors.muted, fontSize: 13),
+                  style: TextStyle(color: context.themeMuted, fontSize: 13),
                 ),
                 const SizedBox(height: 18),
                 _FormLabel(
@@ -385,9 +385,9 @@ class _AuthPageState extends State<AuthPage> {
           alignment: WrapAlignment.center,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            const Text(
+            Text(
               'Belum punya akun? ',
-              style: TextStyle(color: AppColors.muted, fontSize: 13),
+              style: TextStyle(color: context.themeMuted, fontSize: 13),
             ),
             TextButton(
               onPressed: () => Navigator.of(context).pushNamed('/register'),
@@ -612,9 +612,9 @@ class _AuthPageState extends State<AuthPage> {
             alignment: WrapAlignment.center,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              const Text(
+              Text(
                 'Sudah punya akun? ',
-                style: TextStyle(color: AppColors.muted, fontSize: 13),
+                style: TextStyle(color: context.themeMuted, fontSize: 13),
               ),
               TextButton(onPressed: _returnToLogin, child: const Text('Masuk')),
             ],
@@ -678,9 +678,13 @@ class _AuthPageState extends State<AuthPage> {
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'Masukkan email Gmail yang terdaftar di Mitra Kirim.',
-          style: TextStyle(color: AppColors.muted, fontSize: 13, height: 1.45),
+          style: TextStyle(
+            color: context.themeMuted,
+            fontSize: 13,
+            height: 1.45,
+          ),
         ),
         SizedBox(height: isCompact ? 10 : 16),
         _FormLabel(
@@ -696,9 +700,9 @@ class _AuthPageState extends State<AuthPage> {
           ),
         ),
         SizedBox(height: isCompact ? 8 : 10),
-        const Text(
+        Text(
           'Kode OTP akan dikirim otomatis ke email Gmail yang dimasukkan.',
-          style: TextStyle(color: AppColors.muted, fontSize: 12, height: 1.4),
+          style: TextStyle(color: context.themeMuted, fontSize: 12, height: 1.4),
         ),
         SizedBox(height: isCompact ? 10 : 18),
         _PrimaryAuthButton(
@@ -717,28 +721,33 @@ class _AuthPageState extends State<AuthPage> {
         Container(
           padding: EdgeInsets.all(isCompact ? 9 : 12),
           decoration: BoxDecoration(
-            color: AppColors.mint,
-            border: Border.all(color: AppColors.teal.withValues(alpha: .3)),
+            color: context.themeMint,
+            border: Border.all(
+              color: context.themePrimary.withValues(alpha: .3),
+            ),
             borderRadius: BorderRadius.circular(14),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Pratinjau kode verifikasi',
                       style: TextStyle(
-                        color: AppColors.teal,
+                        color: context.themePrimary,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    SizedBox(height: 4),
+                    const SizedBox(height: 4),
                     Text(
                       'Kode tidak dikirim sungguhan ke email Gmail. Sambungkan backend untuk mengirim OTP.',
-                      style: TextStyle(color: AppColors.muted, fontSize: 12),
+                      style: TextStyle(
+                        color: context.themeMuted,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
@@ -1228,9 +1237,9 @@ class _AuthCard extends StatelessWidget {
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.themeSurface,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.line),
+        border: Border.all(color: context.themeLine),
         boxShadow: [
           BoxShadow(
             color: AppColors.ink.withValues(alpha: .04),
@@ -1283,24 +1292,26 @@ class _PrimaryAuthButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkTheme;
+    final buttonForeground = isDark ? AppColors.darkBackground : Colors.white;
     return SizedBox(
       width: double.infinity,
       child: FilledButton.icon(
         onPressed: isLoading ? null : onPressed,
         icon: isLoading
-            ? const SizedBox(
+            ? SizedBox(
                 width: 18,
                 height: 18,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: Colors.white,
+                  color: buttonForeground,
                 ),
               )
             : Icon(icon, size: 18),
         label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.teal,
-          foregroundColor: Colors.white,
+          backgroundColor: context.themePrimary,
+          foregroundColor: buttonForeground,
           padding: const EdgeInsets.symmetric(vertical: 14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(30),
@@ -1343,8 +1354,8 @@ class _PageHeader extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  color: AppColors.ink,
+                style: TextStyle(
+                  color: context.themeText,
                   fontSize: 21,
                   fontWeight: FontWeight.w800,
                 ),
@@ -1352,7 +1363,7 @@ class _PageHeader extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                style: TextStyle(color: context.themeMuted, fontSize: 12),
               ),
             ],
           ),
