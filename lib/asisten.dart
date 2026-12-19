@@ -115,13 +115,13 @@ class _AsistenPageState extends State<AsistenPage> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                 decoration: BoxDecoration(
-                  color: AppColors.mint,
+                  color: context.themeMint,
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Text(
+                child: Text(
                   'AI Pintar',
                   style: TextStyle(
-                    color: AppColors.teal,
+                    color: context.themePrimary,
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                   ),
@@ -234,8 +234,10 @@ class _AsistenPageState extends State<AsistenPage> {
                   onPressed: _isLoading ? null : _send,
                   icon: const Icon(Icons.send_rounded, size: 18),
                   style: IconButton.styleFrom(
-                    backgroundColor: AppColors.teal,
-                    foregroundColor: Colors.white,
+                    backgroundColor: context.themePrimary,
+                    foregroundColor: context.isDarkTheme
+                        ? AppColors.darkBackground
+                        : Colors.white,
                   ),
                 ),
               ],
@@ -259,13 +261,12 @@ class _TypingBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.isDarkTheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSurface : Colors.white,
+        color: context.themeSurface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: isDark ? AppColors.darkLine : AppColors.line),
+        border: Border.all(color: context.themeLine),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

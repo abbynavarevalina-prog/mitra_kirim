@@ -49,6 +49,8 @@ extension AppThemeContext on BuildContext {
   Color get themeMint => isDarkTheme
       ? AppColors.darkPrimary.withValues(alpha: .16)
       : AppColors.mint;
+  Color get themeSubtle =>
+      isDarkTheme ? AppColors.darkBackground : AppColors.cream;
 }
 
 class AppTheme {

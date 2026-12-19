@@ -15,26 +15,45 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
+  static const _pageCount = 5;
+
   int _selectedIndex = 0;
+  final Set<int> _visited = {0};
+  final List<Widget?> _pageCache = List.filled(_pageCount, null);
+
+  void _goTo(int index) {
+    setState(() {
+      _selectedIndex = index;
+      _visited.add(index);
+    });
+  }
+
+  Widget _pageAt(int index) {
+    return _pageCache[index] ??= switch (index) {
+      0 => BerandaPage(onOpenCalculator: () => _goTo(1)),
+      1 => const KalkulatorPage(),
+      2 => const EksporPage(),
+      3 => const AsistenPage(),
+      4 => const ProfilPage(),
+      _ => const SizedBox.shrink(),
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      BerandaPage(onOpenCalculator: () => setState(() => _selectedIndex = 1)),
-      const KalkulatorPage(),
-      const EksporPage(),
-      const AsistenPage(),
-      const ProfilPage(),
-    ];
-
     return Scaffold(
       body: SafeArea(
-        child: IndexedStack(index: _selectedIndex, children: pages),
+        child: IndexedStack(
+          index: _selectedIndex,
+          children: [
+            for (var i = 0; i < _pageCount; i++)
+              _visited.contains(i) ? _pageAt(i) : const SizedBox.shrink(),
+          ],
+        ),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) =>
-            setState(() => _selectedIndex = index),
+        onDestinationSelected: _goTo,
         backgroundColor: Theme.of(context).brightness == Brightness.dark
             ? AppColors.darkSurface
             : Colors.white,
