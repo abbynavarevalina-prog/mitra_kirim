@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'api_service.dart';
 import 'app_theme.dart';
+import 'dataset_catalog.dart';
+import 'merchant_data.dart';
 
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key, this.initialView = 'login'});
@@ -36,6 +39,7 @@ class _AuthPageState extends State<AuthPage> {
   bool _acceptedTerms = false;
   bool _isLoadingLogin = false;
   bool _isLoadingRegister = false;
+  bool _otpError = false;
   int _forgotStep = 1;
 
   @override
@@ -76,6 +80,11 @@ class _AuthPageState extends State<AuthPage> {
       );
       if (!mounted) return;
       if (result.ok) {
+        await MerchantData.activateAccount(
+          _loginIdentifierController.text.trim(),
+          serverProfile: await ApiService.me(),
+        );
+        if (!mounted) return;
         Navigator.of(context).pushReplacementNamed('/home');
       } else {
         _snack(result.message);
@@ -121,6 +130,15 @@ class _AuthPageState extends State<AuthPage> {
       });
       if (!mounted) return;
       if (result.ok) {
+        await MerchantData.saveRegisteredProfile(
+          MerchantProfile(
+            fullName: _nameController.text.trim(),
+            shopName: _shopController.text.trim(),
+            email: _registerIdentifierController.text.trim(),
+            category: _category!,
+            province: _province!,
+          ),
+        );
         _snack('Registrasi berhasil! Silakan masuk.');
         _registerPasswordController.clear();
         setState(() {
@@ -149,6 +167,7 @@ class _AuthPageState extends State<AuthPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
       body: SafeArea(
         child: LayoutBuilder(
@@ -159,11 +178,16 @@ class _AuthPageState extends State<AuthPage> {
             final page = _buildCurrentView(
               isDesktop: isDesktop && !isCenteredForgot,
               isCompact: isCenteredForgot ? false : isCompact,
+              isKeyboardOpen: isKeyboardOpen,
             );
             final content = Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: isDesktop ? 40 : 18,
-                vertical: isCompact ? 8 : (isDesktop ? 24 : 16),
+                vertical: isKeyboardOpen
+                    ? 4
+                    : isCompact
+                    ? 8
+                    : (isDesktop ? 24 : 16),
               ),
               child: Center(
                 child: ConstrainedBox(
@@ -210,7 +234,8 @@ class _AuthPageState extends State<AuthPage> {
                 ),
               ),
             );
-            if (MediaQuery.viewInsetsOf(context).bottom > 0) {
+            if (isKeyboardOpen ||
+                (_view == 'forgot' && _forgotStep == 2 && _otpError)) {
               return SingleChildScrollView(child: content);
             }
             return content;
@@ -227,12 +252,17 @@ class _AuthPageState extends State<AuthPage> {
     );
   }
 
-  Widget _buildCurrentView({required bool isDesktop, required bool isCompact}) {
+  Widget _buildCurrentView({
+    required bool isDesktop,
+    required bool isCompact,
+    required bool isKeyboardOpen,
+  }) {
     return switch (_view) {
       'register' => _buildRegister(isDesktop: isDesktop, isCompact: isCompact),
       'forgot' => _buildForgotPassword(
         isDesktop: isDesktop,
         isCompact: isCompact,
+        isKeyboardOpen: isKeyboardOpen,
       ),
       _ => _buildLogin(isDesktop: isDesktop, isCompact: isCompact),
     };
@@ -441,25 +471,18 @@ class _AuthPageState extends State<AuthPage> {
                   ),
                   isExpanded: true,
                   decoration: inputDecoration,
-                  items:
-                      const [
-                            'Kuliner',
-                            'Fashion Muslim & Batik',
-                            'Kecantikan Herbal',
-                            'Kopi',
-                            'Kerajinan',
-                          ]
-                          .map(
-                            (item) => DropdownMenuItem(
-                              value: item,
-                              child: Text(
-                                item,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          )
-                          .toList(),
+                  items: DatasetCatalog.categories
+                      .map(
+                        (item) => DropdownMenuItem(
+                          value: item,
+                          child: Text(
+                            item,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                      .toList(),
                   onChanged: (value) {
                     if (value != null) setState(() => _category = value);
                   },
@@ -476,28 +499,18 @@ class _AuthPageState extends State<AuthPage> {
                   ),
                   isExpanded: true,
                   decoration: inputDecoration,
-                  items:
-                      const [
-                            'Jawa Tengah',
-                            'DKI Jakarta',
-                            'Jawa Barat',
-                            'Jawa Timur',
-                            'DI Yogyakarta',
-                            'Sumatera Utara',
-                            'Sulawesi Selatan',
-                            'Bali',
-                          ]
-                          .map(
-                            (item) => DropdownMenuItem(
-                              value: item,
-                              child: Text(
-                                item,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          )
-                          .toList(),
+                  items: DatasetCatalog.sellerProvinces
+                      .map(
+                        (item) => DropdownMenuItem(
+                          value: item,
+                          child: Text(
+                            item,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                      .toList(),
                   onChanged: (value) {
                     if (value != null) setState(() => _province = value);
                   },
@@ -611,6 +624,7 @@ class _AuthPageState extends State<AuthPage> {
   Widget _buildForgotPassword({
     required bool isDesktop,
     required bool isCompact,
+    required bool isKeyboardOpen,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -620,7 +634,7 @@ class _AuthPageState extends State<AuthPage> {
           subtitle: 'Atur ulang kata sandi akun Mitra Anda',
           onBack: _returnToLogin,
         ),
-        if (!isDesktop && !isCompact) ...[
+        if (!isDesktop && !isCompact && !isKeyboardOpen) ...[
           const SizedBox(height: 18),
           const _BrandBanner(
             subtitle: 'Kami bantu pulihkan akses toko UMKM Anda dengan aman.',
@@ -630,7 +644,7 @@ class _AuthPageState extends State<AuthPage> {
           const SizedBox(height: 16),
         ],
         _AuthCard(
-          padding: EdgeInsets.all(isCompact ? 12 : 18),
+          padding: EdgeInsets.all(isCompact || isKeyboardOpen ? 12 : 18),
           child: _forgotStep == 1
               ? Form(
                   key: _forgotFormKey,
@@ -727,7 +741,10 @@ class _AuthPageState extends State<AuthPage> {
                 ),
               ),
               TextButton(
-                onPressed: () => setState(() => _forgotStep = 1),
+                onPressed: () => setState(() {
+                  _forgotStep = 1;
+                  _otpError = false;
+                }),
                 child: const Text('Ubah'),
               ),
             ],
@@ -735,22 +752,33 @@ class _AuthPageState extends State<AuthPage> {
         ),
         SizedBox(height: isCompact ? 8 : 16),
         _FormLabel(
-          label: 'Kode Verifikasi (4 Digit) • Demo: 1234',
-          child: TextFormField(
-            controller: _forgotOtpController,
-            keyboardType: TextInputType.number,
-            maxLength: 4,
-            textAlign: TextAlign.center,
-            decoration: const InputDecoration(
-              hintText: '1234',
-              counterText: '',
-            ),
-            validator: (value) {
-              if (value?.trim() != '1234') {
-                return 'Masukkan kode demo 1234';
-              }
-              return null;
-            },
+          label: 'Kode Verifikasi (4 Digit)',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                controller: _forgotOtpController,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                maxLength: 4,
+                textAlign: TextAlign.center,
+                decoration: const InputDecoration(
+                  hintText: '1234',
+                  counterText: '',
+                  helperText: 'Kode demo untuk uji coba: 1234',
+                ),
+                onChanged: (_) {
+                  if (_otpError) setState(() => _otpError = false);
+                },
+              ),
+              if (_otpError) ...[
+                const SizedBox(height: 4),
+                const Text(
+                  'Kode belum sesuai. Masukkan 1234 untuk uji coba.',
+                  style: TextStyle(color: AppColors.orange, fontSize: 12),
+                ),
+              ],
+            ],
           ),
         ),
         SizedBox(height: isCompact ? 8 : 14),
@@ -815,6 +843,11 @@ class _AuthPageState extends State<AuthPage> {
 
   void _saveNewPassword() {
     if (_resetPasswordFormKey.currentState?.validate() ?? false) {
+      if (_forgotOtpController.text.trim() != '1234') {
+        setState(() => _otpError = true);
+        return;
+      }
+      setState(() => _otpError = false);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(

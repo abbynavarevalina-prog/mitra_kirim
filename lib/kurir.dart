@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
+import 'dataset_catalog.dart';
+import 'merchant_data.dart';
 
 class KurirPage extends StatefulWidget {
-  const KurirPage({super.key});
+  const KurirPage({super.key, this.initialOrigin = '', this.category = ''});
+
+  final String initialOrigin;
+  final String category;
 
   @override
   State<KurirPage> createState() => _KurirPageState();
@@ -51,12 +56,56 @@ class _KurirPageState extends State<KurirPage> {
   ];
 
   String _selectedCourier = 'J&T Express';
+  String _origin = DatasetCatalog.sellerProvinces.first;
+  String _destination = 'Maluku Utara';
+
+  @override
+  void initState() {
+    super.initState();
+    if (DatasetCatalog.sellerProvinces.contains(widget.initialOrigin)) {
+      _origin = widget.initialOrigin;
+    }
+  }
+
+  Future<void> _saveSelection() async {
+    final courier = _couriers.firstWhere(
+      (item) => item.name == _selectedCourier,
+    );
+    final price = int.parse(courier.price.replaceAll(RegExp(r'[^0-9]'), ''));
+    try {
+      await MerchantData.addSimulation(
+        SavedSimulation(
+          id: DateTime.now().microsecondsSinceEpoch.toString(),
+          title: 'Cek Kurir Terbaik',
+          category: widget.category.isEmpty
+              ? MerchantData.profile.value.category
+              : widget.category,
+          origin: _origin,
+          destination: _destination,
+          courier: courier.name,
+          price: price,
+          duration: courier.estimate,
+          detail: '${courier.service} • Rating ${courier.rating}/5.',
+          createdAt: DateTime.now(),
+        ),
+      );
+      if (mounted) Navigator.of(context).pop(_selectedCourier);
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal menyimpan simulasi: $error')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pilihan Kurir', style: TextStyle(fontWeight: FontWeight.w800)),
+        title: const Text(
+          'Pilihan Kurir',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
@@ -65,23 +114,31 @@ class _KurirPageState extends State<KurirPage> {
             title: 'Cek Kurir Terbaik',
             subtitle: 'Bandingkan estimasi ongkir dan pilih kurir untuk rute pengirimanmu.',
           ),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppColors.mint,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Row(
+          AppCard(
+            child: Column(
               children: [
-                Icon(Icons.route_outlined, color: AppColors.teal),
-                SizedBox(width: 10),
-                Expanded(
+                _provinceDropdown(
+                  'Provinsi Asal',
+                  _origin,
+                  (value) => setState(() => _origin = value),
+                ),
+                const SizedBox(height: 12),
+                _provinceDropdown(
+                  'Provinsi Tujuan',
+                  _destination,
+                  (value) => setState(() => _destination = value),
+                ),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerLeft,
                   child: Text(
-                    'Jawa Tengah  →  Maluku Utara  •  1 kg',
-                    style: TextStyle(color: AppColors.darkTeal, fontSize: 12, fontWeight: FontWeight.w700),
+                    'Kategori toko: ${widget.category.isEmpty ? 'Belum diatur' : widget.category}',
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 11,
+                    ),
                   ),
                 ),
-                Icon(Icons.edit_outlined, color: AppColors.teal, size: 18),
               ],
             ),
           ),
@@ -100,7 +157,11 @@ class _KurirPageState extends State<KurirPage> {
             padding: EdgeInsets.only(top: 2, bottom: 4),
             child: Text(
               'Tarif dan durasi merupakan estimasi, dapat berubah sesuai layanan dan kebijakan kurir.',
-              style: TextStyle(color: AppColors.muted, fontSize: 11, height: 1.4),
+              style: TextStyle(
+                color: AppColors.muted,
+                fontSize: 11,
+                height: 1.4,
+              ),
             ),
           ),
         ],
@@ -110,9 +171,32 @@ class _KurirPageState extends State<KurirPage> {
         child: PrimaryButton(
           label: 'Pilih $_selectedCourier',
           icon: Icons.check_circle_outline,
-          onPressed: () => Navigator.of(context).pop(_selectedCourier),
+          onPressed: _saveSelection,
         ),
       ),
+    );
+  }
+
+  Widget _provinceDropdown(
+    String label,
+    String value,
+    ValueChanged<String> onChanged,
+  ) {
+    return DropdownButtonFormField<String>(
+      initialValue: value,
+      isExpanded: true,
+      decoration: InputDecoration(labelText: label),
+      items: DatasetCatalog.sellerProvinces
+          .map(
+            (province) => DropdownMenuItem(
+              value: province,
+              child: Text(province, overflow: TextOverflow.ellipsis),
+            ),
+          )
+          .toList(),
+      onChanged: (province) {
+        if (province != null) onChanged(province);
+      },
     );
   }
 }
@@ -192,7 +276,10 @@ class _CourierCard extends StatelessWidget {
                               child: Text(
                                 courier.name,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14,
+                                ),
                               ),
                             ),
                             if (courier.recommended) ...[
@@ -202,30 +289,65 @@ class _CourierCard extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 3),
-                        Text('${courier.service}  •  ★ ${courier.rating}', style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+                        Text(
+                          '${courier.service}  •  ★ ${courier.rating}',
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 11,
+                          ),
+                        ),
                       ],
                     ),
                   ),
                   Icon(
-                    selected ? Icons.radio_button_checked : Icons.radio_button_off,
+                    selected
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_off,
                     color: selected ? AppColors.teal : AppColors.muted,
                   ),
                 ],
               ),
               const SizedBox(height: 12),
-              Text(courier.description, style: const TextStyle(color: AppColors.muted, fontSize: 11, height: 1.4)),
+              Text(
+                courier.description,
+                style: const TextStyle(
+                  color: AppColors.muted,
+                  fontSize: 11,
+                  height: 1.4,
+                ),
+              ),
               const SizedBox(height: 12),
               const Divider(height: 1, color: AppColors.line),
               const SizedBox(height: 10),
               Row(
                 children: [
-                  const Icon(Icons.schedule_outlined, size: 16, color: AppColors.teal),
+                  const Icon(
+                    Icons.schedule_outlined,
+                    size: 16,
+                    color: AppColors.teal,
+                  ),
                   const SizedBox(width: 5),
-                  Text(courier.estimate, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                  Text(
+                    courier.estimate,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                   const Spacer(),
-                  const Text('Estimasi ongkir', style: TextStyle(color: AppColors.muted, fontSize: 10)),
+                  const Text(
+                    'Estimasi ongkir',
+                    style: TextStyle(color: AppColors.muted, fontSize: 10),
+                  ),
                   const SizedBox(width: 6),
-                  Text(courier.price, style: const TextStyle(color: AppColors.teal, fontWeight: FontWeight.w800, fontSize: 13)),
+                  Text(
+                    courier.price,
+                    style: const TextStyle(
+                      color: AppColors.teal,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -243,8 +365,18 @@ class _RecommendedTag extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-      decoration: BoxDecoration(color: AppColors.teal, borderRadius: BorderRadius.circular(20)),
-      child: const Text('Rekomendasi', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700)),
+      decoration: BoxDecoration(
+        color: AppColors.teal,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: const Text(
+        'Rekomendasi',
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: 9,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
     );
   }
 }
@@ -256,8 +388,14 @@ class _EstimateTag extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-      decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(20)),
-      child: const Text('Estimasi', style: TextStyle(color: AppColors.muted, fontSize: 10)),
+      decoration: BoxDecoration(
+        color: AppColors.cream,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: const Text(
+        'Estimasi',
+        style: TextStyle(color: AppColors.muted, fontSize: 10),
+      ),
     );
   }
 }

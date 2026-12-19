@@ -70,7 +70,13 @@ class ApiService {
       await _saveToken(token);
       return (ok: true, token: token, message: 'Login berhasil');
     }
-    return (ok: false, token: null, message: _message(res));
+    return (
+      ok: false,
+      token: null,
+      message: res.statusCode == 0 || res.statusCode == 400
+          ? 'Tampilan siap. Autentikasi belum aktif karena backend FastAPI belum terhubung.'
+          : _message(res),
+    );
   }
 
   /// GET /api/auth/me — data profil user yang sedang login.

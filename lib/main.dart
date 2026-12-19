@@ -4,11 +4,13 @@ import 'api_service.dart';
 import 'app_shell.dart';
 import 'app_theme.dart';
 import 'auth.dart';
+import 'merchant_data.dart';
 import 'splash.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await ApiService.init(); // muat token login yang tersimpan
+  await MerchantData.init();
   runApp(const MitraKirimApp());
 }
 

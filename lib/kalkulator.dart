@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
+import 'dataset_catalog.dart';
+import 'merchant_data.dart';
 
 class KalkulatorPage extends StatefulWidget {
   const KalkulatorPage({super.key});
@@ -10,29 +12,27 @@ class KalkulatorPage extends StatefulWidget {
 }
 
 class _KalkulatorPageState extends State<KalkulatorPage> {
-  static const _provinces = [
-    'Jawa Tengah',
-    'Jawa Barat',
-    'DKI Jakarta',
-    'Jawa Timur',
-    'Bali',
-    'Maluku Utara',
-  ];
+  static const _provinces = DatasetCatalog.sellerProvinces;
   static const _couriers = ['J&T Express', 'SiCepat', 'JNE', 'Pos Indonesia'];
-  static const _categories = [
-    'Pakaian',
-    'Kuliner',
-    'Kerajinan',
-    'Elektronik',
-  ];
+  static const _categories = DatasetCatalog.categories;
   final _weightController = TextEditingController(text: '1');
-  String _origin = _provinces.first;
-  String _destination = _provinces[5];
-  String _category = 'Pakaian';
-  bool _calculated = true;
+  String _origin = _initialOrigin;
+  String _destination = 'Maluku Utara';
+  String _category = _initialCategory;
+  bool _calculated = false;
   int _weight = 1;
   double _subsidy = 10000;
   String _selectedCourier = 'J&T Express';
+
+  static String get _initialOrigin {
+    final province = MerchantData.profile.value.province;
+    return _provinces.contains(province) ? province : _provinces.first;
+  }
+
+  static String get _initialCategory {
+    final category = MerchantData.profile.value.category;
+    return _categories.contains(category) ? category : _categories.first;
+  }
 
   @override
   void dispose() {
@@ -40,7 +40,7 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
     super.dispose();
   }
 
-  void _calculate() {
+  Future<void> _calculate() async {
     final parsedWeight = int.tryParse(_weightController.text.trim());
     if (parsedWeight == null || parsedWeight < 1) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -48,10 +48,34 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
       );
       return;
     }
+    final selectedCourierIndex = _couriers.indexOf(_selectedCourier);
+    final record = SavedSimulation(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      title: 'Hitung Ongkir & Risiko',
+      category: _category,
+      origin: _origin,
+      destination: _destination,
+      courier: _selectedCourier,
+      price: _priceFor(selectedCourierIndex < 0 ? 0 : selectedCourierIndex),
+      duration: selectedCourierIndex == 2 ? '4–6 hari' : '5–7 hari',
+      detail:
+          'Berat $parsedWeight kg • Subsidi ongkir ${_rupiah(_subsidy.round())}.',
+      createdAt: DateTime.now(),
+    );
     setState(() {
       _weight = parsedWeight;
       _calculated = true;
     });
+    try {
+      await MerchantData.addSimulation(record);
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Hasil dihitung, tetapi gagal disimpan: $error'),
+        ),
+      );
+    }
   }
 
   int _priceFor(int courierIndex) {
@@ -79,7 +103,10 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
               ChoiceChip(
                 label: Text(item),
                 selected: item == _category,
-                onSelected: (_) => setState(() => _category = item),
+                onSelected: (_) => setState(() {
+                  _category = item;
+                  _calculated = false;
+                }),
                 selectedColor: AppColors.mint,
                 labelStyle: TextStyle(
                   color: item == _category ? AppColors.teal : AppColors.muted,
@@ -111,7 +138,10 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
                       'Provinsi Asal',
                       _origin,
                       _provinces,
-                      (value) => setState(() => _origin = value!),
+                      (value) => setState(() {
+                        _origin = value!;
+                        _calculated = false;
+                      }),
                     ),
                   ),
                   const Padding(
@@ -127,7 +157,10 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
                       'Provinsi Tujuan',
                       _destination,
                       _provinces,
-                      (value) => setState(() => _destination = value!),
+                      (value) => setState(() {
+                        _destination = value!;
+                        _calculated = false;
+                      }),
                     ),
                   ),
                 ],
@@ -137,7 +170,10 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
                 'Kategori Produk',
                 _category,
                 _categories,
-                (value) => setState(() => _category = value!),
+                (value) => setState(() {
+                  _category = value!;
+                  _calculated = false;
+                }),
               ),
               const SizedBox(height: 13),
               const Text(

@@ -183,5 +183,70 @@ void main() {
     expect(find.textContaining('OTP tidak dikirim'), findsOneWidget);
     expect(find.byType(SingleChildScrollView), findsNothing);
     expect(tester.takeException(), isNull);
+
+    await tester.enterText(find.byType(TextFormField).first, '123');
+    await tester.enterText(find.byType(TextFormField).at(1), 'password123');
+    await tester.ensureVisible(find.text('Simpan Kata Sandi Baru'));
+    await tester.tap(
+      find.widgetWithText(FilledButton, 'Simpan Kata Sandi Baru'),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Kode belum sesuai. Masukkan 1234 untuk uji coba.'),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<InputDecorator>(
+            find.descendant(
+              of: find.byType(TextFormField).first,
+              matching: find.byType(InputDecorator),
+            ),
+          )
+          .decoration
+          .errorText,
+      isNull,
+    );
+    expect(tester.takeException(), isNull);
+
+    await tester.enterText(find.byType(TextFormField).first, '1234');
+    await tester.ensureVisible(find.text('Simpan Kata Sandi Baru'));
+    await tester.tap(
+      find.widgetWithText(FilledButton, 'Simpan Kata Sandi Baru'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Kata sandi belum diubah.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'forgot password hides its banner and scrolls with the keyboard',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(
+              size: Size(390, 640),
+              viewInsets: EdgeInsets.only(bottom: 300),
+            ),
+            child: AuthPage(initialView: 'forgot'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Lupa Kata Sandi'), findsOneWidget);
+      expect(
+        find.text('Kami bantu pulihkan akses toko UMKM Anda dengan aman.'),
+        findsNothing,
+      );
+      expect(find.byType(SingleChildScrollView), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
