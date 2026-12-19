@@ -89,12 +89,12 @@ class _AsistenPageState extends State<AsistenPage> {
           padding: const EdgeInsets.fromLTRB(18, 20, 18, 12),
           child: Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Asisten Mitra Kirim', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-                    Text('Teman konsultasi bisnis UMKM', style: TextStyle(color: AppColors.muted, fontSize: 12)),
+                    const Text('Asisten Mitra Kirim', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                    Text('Teman konsultasi bisnis UMKM', style: TextStyle(color: context.themeMuted, fontSize: 12)),
                   ],
                 ),
               ),
@@ -139,16 +139,26 @@ class _AsistenPageState extends State<AsistenPage> {
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(13),
                   decoration: BoxDecoration(
-                    color: message.fromUser ? AppColors.teal : Colors.white,
+                    color: message.fromUser
+                        ? AppColors.teal
+                        : context.themeSurface,
                     borderRadius: BorderRadius.circular(18).copyWith(
                       bottomRight: message.fromUser ? const Radius.circular(5) : null,
                       bottomLeft: message.fromUser ? null : const Radius.circular(5),
                     ),
-                    border: message.fromUser ? null : Border.all(color: AppColors.line),
+                    border: message.fromUser
+                        ? null
+                        : Border.all(color: context.themeLine),
                   ),
                   child: Text(
                     message.text,
-                    style: TextStyle(color: message.fromUser ? Colors.white : AppColors.ink, fontSize: 13, height: 1.45),
+                    style: TextStyle(
+                      color: message.fromUser
+                          ? Colors.white
+                          : context.themeText,
+                      fontSize: 13,
+                      height: 1.45,
+                    ),
                   ),
                 ),
               );
@@ -167,8 +177,8 @@ class _AsistenPageState extends State<AsistenPage> {
                   child: ActionChip(
                     label: Text(prompt, style: const TextStyle(fontSize: 10)),
                     onPressed: () => _send(prompt),
-                    backgroundColor: Colors.white,
-                    side: const BorderSide(color: AppColors.line),
+                    backgroundColor: context.themeSurface,
+                    side: BorderSide(color: context.themeLine),
                     visualDensity: VisualDensity.compact,
                   ),
                 ),

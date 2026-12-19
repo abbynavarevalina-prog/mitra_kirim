@@ -116,12 +116,12 @@ class AppCard extends StatelessWidget {
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.themeSurface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.line.withValues(alpha: .8)),
+        border: Border.all(color: context.themeLine.withValues(alpha: .8)),
         boxShadow: [
           BoxShadow(
-            color: AppColors.ink.withValues(alpha: .035),
+            color: context.themeText.withValues(alpha: .05),
             blurRadius: 16,
             offset: const Offset(0, 5),
           ),
@@ -145,8 +145,8 @@ class SectionTitle extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
-              color: AppColors.ink,
+            style: TextStyle(
+              color: context.themeText,
               fontSize: 16,
               fontWeight: FontWeight.w800,
             ),
@@ -206,8 +206,8 @@ class PageHeading extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(
-              color: AppColors.ink,
+            style: TextStyle(
+              color: context.themeText,
               fontSize: 25,
               fontWeight: FontWeight.w800,
             ),
@@ -215,7 +215,7 @@ class PageHeading extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             subtitle,
-            style: const TextStyle(color: AppColors.muted, fontSize: 13),
+            style: TextStyle(color: context.themeMuted, fontSize: 13),
           ),
         ],
       ),

@@ -1342,9 +1342,9 @@ class _PageHeader extends StatelessWidget {
           tooltip: 'Kembali',
           icon: const Icon(Icons.arrow_back),
           style: IconButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: AppColors.ink,
-            side: const BorderSide(color: AppColors.line),
+            backgroundColor: context.themeSurface,
+            foregroundColor: context.themeText,
+            side: BorderSide(color: context.themeLine),
           ),
         ),
         const SizedBox(width: 10),

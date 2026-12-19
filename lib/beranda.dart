@@ -94,16 +94,19 @@ class _BerandaPageState extends State<BerandaPage> {
                   children: [
                     Text(
                       profile.greetingName,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
-                        color: AppColors.ink,
+                        color: context.themeText,
                       ),
                     ),
                     Text(
                       profile.province.isEmpty
                           ? 'Pendamping UMKM'
                           : profile.province,
-                      style: TextStyle(color: AppColors.muted, fontSize: 12),
+                      style: TextStyle(
+                        color: context.themeMuted,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),

@@ -200,10 +200,10 @@ class _ProfilPageState extends State<ProfilPage> {
                   ),
                   const SizedBox(height: 9),
                   if (simulations.isEmpty)
-                    const Text(
+                    Text(
                       'Belum ada riwayat. Simpan hasil dari Cek Kurir Terbaik atau Hitung Risiko untuk melihatnya di sini.',
                       style: TextStyle(
-                        color: AppColors.muted,
+                        color: context.themeMuted,
                         fontSize: 12,
                         height: 1.5,
                       ),
@@ -342,9 +342,11 @@ class _ProfilPageState extends State<ProfilPage> {
             constraints: const BoxConstraints(maxWidth: 520),
             margin: const EdgeInsets.fromLTRB(12, 12, 12, 12),
             padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            decoration: BoxDecoration(
+              color: context.themeSurface,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(28),
+              ),
             ),
             child: SingleChildScrollView(
               child: Column(
@@ -353,11 +355,11 @@ class _ProfilPageState extends State<ProfilPage> {
                 children: [
                   Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Ganti Foto Profil',
                           style: TextStyle(
-                            color: AppColors.ink,
+                            color: context.themeText,
                             fontSize: 21,
                             fontWeight: FontWeight.w800,
                           ),
@@ -583,8 +585,12 @@ class _ProfileAvatar extends StatelessWidget {
     } else {
       child = CircleAvatar(
         radius: size / 2,
-        backgroundColor: Colors.white,
-        child: Icon(Icons.storefront, color: AppColors.teal, size: size * .52),
+        backgroundColor: context.themeSurface,
+        child: Icon(
+          Icons.storefront,
+          color: context.themePrimary,
+          size: size * .52,
+        ),
       );
     }
     return SizedBox(width: size, height: size, child: child);
@@ -671,8 +677,8 @@ class _PhotoMenuTile extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
-                        color: AppColors.ink,
+                      style: TextStyle(
+                        color: context.themeText,
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
                       ),
@@ -680,8 +686,8 @@ class _PhotoMenuTile extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       subtitle,
-                      style: const TextStyle(
-                        color: AppColors.muted,
+                      style: TextStyle(
+                        color: context.themeMuted,
                         fontSize: 11,
                       ),
                     ),

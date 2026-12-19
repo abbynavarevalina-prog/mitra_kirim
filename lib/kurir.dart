@@ -354,7 +354,13 @@ class _CourierCard extends StatelessWidget {
                     width: 43,
                     height: 43,
                     decoration: BoxDecoration(
-                      color: selected ? Colors.white : AppColors.cream,
+                      color: selected
+                          ? (context.isDarkTheme
+                                ? AppColors.darkBackground
+                                : Colors.white)
+                          : (context.isDarkTheme
+                                ? AppColors.darkSurface
+                                : AppColors.cream),
                       borderRadius: BorderRadius.circular(13),
                     ),
                     child: Icon(courier.icon, color: context.themePrimary),
