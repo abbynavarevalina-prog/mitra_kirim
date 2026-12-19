@@ -1,5 +1,9 @@
-import 'package:flutter/material.dart';
+import 'dart:convert';
 
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
+import 'api_service.dart';
 import 'app_theme.dart';
 
 class AsistenPage extends StatefulWidget {
@@ -12,14 +16,9 @@ class AsistenPage extends StatefulWidget {
 class _AsistenPageState extends State<AsistenPage> {
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
+  bool _isLoading = false;
   final List<_ChatMessage> _messages = [
-    const _ChatMessage('Halo! Ada yang bisa dibantu hari ini?', false),
-    const _ChatMessage('Kurir terbaik ke Papua dan bagaimana cara menekan ongkir di sana?', true),
-    const _ChatMessage(
-      'Untuk pengiriman Jawa Tengah ke Papua, J&T Express memiliki estimasi 5–7 hari. '
-      'Pertimbangkan konsolidasi paket dan subsidi ongkir sebagian agar margin tetap terjaga.',
-      false,
-    ),
+    const _ChatMessage('Halo! Ada yang bisa dibantu seputar ongkir, kurir, atau bisnis tokomu?', false),
   ];
 
   @override
@@ -29,18 +28,48 @@ class _AsistenPageState extends State<AsistenPage> {
     super.dispose();
   }
 
-  void _send([String? suggestion]) {
+  Future<void> _send([String? suggestion]) async {
     final text = (suggestion ?? _controller.text).trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty || _isLoading) return;
     setState(() {
       _messages.add(_ChatMessage(text, true));
       _controller.clear();
-      _messages.add(const _ChatMessage(
-        'Terima kasih, Mitra! Coba bandingkan beberapa kurir dan sesuaikan subsidi dengan margin produk. '
-        'Kamu juga bisa cek estimasi ongkir di menu Kalkulator.',
-        false,
-      ));
+      _isLoading = true;
     });
+    _scrollToBottom();
+
+    String reply;
+    try {
+      final res = await ApiService.chat(text);
+      if (res.statusCode == 200) {
+        final body = jsonDecode(res.body);
+        reply = body['jawaban']?.toString() ?? 'Maaf, jawaban kosong.';
+      } else {
+        reply = _errorMessage(res);
+      }
+    } catch (_) {
+      reply = 'Tidak bisa terhubung ke server. Periksa koneksi & coba lagi.';
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _isLoading = false;
+      _messages.add(_ChatMessage(reply, false));
+    });
+    _scrollToBottom();
+  }
+
+  String _errorMessage(http.Response res) {
+    try {
+      final body = jsonDecode(res.body);
+      final detail = body['detail'];
+      if (detail is String) return detail;
+    } catch (_) {}
+    if (res.statusCode == 401) return 'Sesi berakhir, silakan login ulang.';
+    return 'Asisten sedang tidak tersedia (kode ${res.statusCode}). Coba lagi nanti.';
+  }
+
+  void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
@@ -81,8 +110,17 @@ class _AsistenPageState extends State<AsistenPage> {
           child: ListView.builder(
             controller: _scrollController,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            itemCount: _messages.length,
+            itemCount: _messages.length + (_isLoading ? 1 : 0),
             itemBuilder: (context, index) {
+              if (index >= _messages.length) {
+                return const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: EdgeInsets.only(bottom: 10),
+                    child: _TypingBubble(),
+                  ),
+                );
+              }
               final message = _messages[index];
               return Align(
                 alignment: message.fromUser ? Alignment.centerRight : Alignment.centerLeft,
@@ -147,7 +185,7 @@ class _AsistenPageState extends State<AsistenPage> {
                 ),
                 const SizedBox(width: 8),
                 IconButton.filled(
-                  onPressed: _send,
+                  onPressed: _isLoading ? null : _send,
                   icon: const Icon(Icons.send_rounded, size: 18),
                   style: IconButton.styleFrom(backgroundColor: AppColors.teal, foregroundColor: Colors.white),
                 ),
@@ -165,4 +203,73 @@ class _ChatMessage {
 
   final String text;
   final bool fromUser;
+}
+
+class _TypingBubble extends StatelessWidget {
+  const _TypingBubble();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _Dot(duration: 800),
+          const SizedBox(width: 4),
+          _Dot(duration: 1000),
+          const SizedBox(width: 4),
+          _Dot(duration: 1200),
+        ],
+      ),
+    );
+  }
+}
+
+class _Dot extends StatefulWidget {
+  const _Dot({required this.duration});
+
+  final int duration;
+
+  @override
+  State<_Dot> createState() => _DotState();
+}
+
+class _DotState extends State<_Dot> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: Duration(milliseconds: widget.duration),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: Tween(begin: 0.3, end: 1.0).animate(_controller),
+      child: Container(
+        width: 7,
+        height: 7,
+        decoration: const BoxDecoration(
+          color: AppColors.teal,
+          shape: BoxShape.circle,
+        ),
+      ),
+    );
+  }
 }

@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
+import 'api_service.dart';
 import 'app_theme.dart';
 import 'dataset_catalog.dart';
 import 'merchant_data.dart';
@@ -13,7 +16,6 @@ class KalkulatorPage extends StatefulWidget {
 
 class _KalkulatorPageState extends State<KalkulatorPage> {
   static const _provinces = DatasetCatalog.sellerProvinces;
-  static const _couriers = ['J&T Express', 'SiCepat', 'JNE', 'Pos Indonesia'];
   static const _categories = DatasetCatalog.categories;
   final _weightController = TextEditingController(text: '1');
   String _origin = _initialOrigin;
@@ -22,7 +24,10 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
   bool _calculated = false;
   int _weight = 1;
   double _subsidy = 10000;
-  String _selectedCourier = 'J&T Express';
+  String _selectedCourier = '';
+  bool _loadingRoute = false;
+  Map<String, dynamic>? _routeStats;
+  List<_CourierStat> _courierStats = const [];
 
   static String get _initialOrigin {
     final province = MerchantData.profile.value.province;
@@ -48,24 +53,28 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
       );
       return;
     }
-    final selectedCourierIndex = _couriers.indexOf(_selectedCourier);
+    setState(() {
+      _weight = parsedWeight;
+      _calculated = true;
+      _loadingRoute = true;
+      _routeStats = null;
+      _courierStats = const [];
+    });
+    await _loadRouteData();
+
     final record = SavedSimulation(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       title: 'Hitung Ongkir & Risiko',
       category: _category,
       origin: _origin,
       destination: _destination,
-      courier: _selectedCourier,
-      price: _priceFor(selectedCourierIndex < 0 ? 0 : selectedCourierIndex),
-      duration: selectedCourierIndex == 2 ? '4–6 hari' : '5–7 hari',
+      courier: _selectedCourier.isEmpty ? '-' : _selectedCourier,
+      price: _estimasiOngkir ?? _priceFor(0),
+      duration: _estimasiDurasi ?? '5–7 hari',
       detail:
           'Berat $parsedWeight kg • Subsidi ongkir ${_rupiah(_subsidy.round())}.',
       createdAt: DateTime.now(),
     );
-    setState(() {
-      _weight = parsedWeight;
-      _calculated = true;
-    });
     try {
       await MerchantData.addSimulation(record);
     } on Exception catch (error) {
@@ -73,6 +82,106 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Hasil dihitung, tetapi gagal disimpan: $error'),
+        ),
+      );
+    }
+  }
+
+  String _riskLabel = 'Risiko rendah';
+  Color _riskColor = AppColors.teal;
+
+  void _updateRisk(Map<String, dynamic>? stats) {
+    final distribusi = stats?['distribusi_risiko_churn'];
+    if (distribusi is! Map || distribusi.isEmpty) {
+      _riskLabel = 'Risiko rendah';
+      _riskColor = AppColors.teal;
+      return;
+    }
+    final total = distribusi.values.fold<num>(0, (sum, v) => sum + (v as num));
+    final tinggi = ((distribusi['Tinggi'] ?? 0) + (distribusi['Kritis'] ?? 0)) as num;
+    final sedang = (distribusi['Sedang'] ?? 0) as num;
+    final pctTinggi = total > 0 ? tinggi / total : 0;
+    final pctSedang = total > 0 ? sedang / total : 0;
+    if (pctTinggi >= 0.3) {
+      _riskLabel = 'Risiko tinggi';
+      _riskColor = AppColors.red;
+    } else if (pctTinggi + pctSedang >= 0.5) {
+      _riskLabel = 'Risiko sedang';
+      _riskColor = AppColors.orange;
+    } else {
+      _riskLabel = 'Risiko rendah';
+      _riskColor = AppColors.teal;
+    }
+  }
+
+  int? get _estimasiOngkir {
+    final value = _routeStats?['estimasi_ongkir'] ?? _routeStats?['rata_rata_ongkir'];
+    return value is num ? value.round() : null;
+  }
+
+  String? get _estimasiDurasi {
+    final value = _routeStats?['estimasi_durasi_hari'];
+    if (value is! num) return null;
+    final rounded = value.roundToDouble();
+    final text = rounded == rounded.roundToDouble()
+        ? rounded.toStringAsFixed(0)
+        : rounded.toStringAsFixed(1);
+    return '$text hari';
+  }
+
+  Future<void> _loadRouteData() async {
+    try {
+      final routeRes = await ApiService.routeStats(_origin, _destination);
+      final txRes = await ApiService.transactions({
+        'provinsi_penjual': _origin,
+        'provinsi_pembeli': _destination,
+        'limit': '500',
+      });
+      if (!mounted) return;
+
+      Map<String, dynamic>? stats;
+      if (routeRes.statusCode == 200) {
+        final body = jsonDecode(routeRes.body);
+        if (body is Map<String, dynamic> && body['ditemukan'] == true) {
+          stats = body;
+        }
+      }
+
+      final couriers = <String, _CourierStatBuilder>{};
+      if (txRes.statusCode == 200) {
+        final body = jsonDecode(txRes.body);
+        final rows = body is Map ? body['data'] : null;
+        if (rows is List) {
+          for (final row in rows.whereType<Map<String, dynamic>>()) {
+            final name = row['layanan_ekspedisi']?.toString() ?? '';
+            if (name.isEmpty) continue;
+            final builder = couriers.putIfAbsent(
+              name,
+              () => _CourierStatBuilder(name),
+            );
+            builder.add(row);
+          }
+        }
+      }
+
+      final list = couriers.values.map((c) => c.build()).toList()
+        ..sort((a, b) => b.count.compareTo(a.count));
+
+      _updateRisk(stats);
+      setState(() {
+        _routeStats = stats;
+        _courierStats = list;
+        _selectedCourier =
+            stats?['kurir_terbaik']?.toString() ??
+            (list.isNotEmpty ? list.first.name : '');
+        _loadingRoute = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loadingRoute = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Data rute tidak dapat dimuat. Periksa koneksi.'),
         ),
       );
     }
@@ -204,11 +313,11 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SectionTitle(
+                SectionTitle(
                   'Hasil Analisis Rute',
                   trailing: _StatusPill(
-                    label: 'Risiko rendah',
-                    color: AppColors.teal,
+                    label: _riskLabel,
+                    color: _riskColor,
                   ),
                 ),
                 const SizedBox(height: 13),
@@ -217,14 +326,17 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
                     Expanded(
                       child: _ResultTile(
                         label: 'Estimasi Ongkir',
-                        value: _rupiah(_priceFor(0)),
+                        value: _estimasiOngkir != null
+                            ? _rupiah(_estimasiOngkir!)
+                            : (_loadingRoute ? 'Memuat…' : '-'),
                       ),
                     ),
                     const SizedBox(width: 10),
-                    const Expanded(
+                    Expanded(
                       child: _ResultTile(
                         label: 'Estimasi Durasi',
-                        value: '5–7 hari',
+                        value: _estimasiDurasi ??
+                            (_loadingRoute ? 'Memuat…' : '-'),
                       ),
                     ),
                   ],
@@ -266,18 +378,35 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
               children: [
                 const SectionTitle('Kurir Terbaik'),
                 const SizedBox(height: 6),
-                for (var i = 0; i < _couriers.length; i++)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: _CourierRow(
-                      name: _couriers[i],
-                      price: _rupiah(_priceFor(i)),
-                      selected: _couriers[i] == _selectedCourier,
-                      duration: i == 2 ? '4–6 hari' : '5–7 hari',
-                      onTap: () =>
-                          setState(() => _selectedCourier = _couriers[i]),
+                if (_loadingRoute)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (_courierStats.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      'Tidak ada data kurir untuk rute ini.',
+                      style: TextStyle(color: AppColors.muted, fontSize: 11),
                     ),
-                  ),
+                  )
+                else
+                  for (final stat in _courierStats)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: _CourierRow(
+                        name: stat.name,
+                        price: _rupiah(stat.avgPrice.round()),
+                        selected: stat.name == _selectedCourier,
+                        duration: '${stat.avgDuration.toStringAsFixed(1)} hari',
+                        subtitle:
+                            '${stat.count} kirim • rating ${stat.rating.toStringAsFixed(1)} • ${stat.onTimePercent.round()}% tepat waktu',
+                        isBest: stat.name == _routeStats?['kurir_terbaik'],
+                        onTap: () =>
+                            setState(() => _selectedCourier = stat.name),
+                      ),
+                    ),
               ],
             ),
           ),
@@ -434,11 +563,62 @@ class _StatusPill extends StatelessWidget {
   }
 }
 
+class _CourierStat {
+  const _CourierStat({
+    required this.name,
+    required this.avgPrice,
+    required this.avgDuration,
+    required this.rating,
+    required this.onTimePercent,
+    required this.count,
+  });
+
+  final String name;
+  final double avgPrice;
+  final double avgDuration;
+  final double rating;
+  final double onTimePercent;
+  final int count;
+}
+
+class _CourierStatBuilder {
+  _CourierStatBuilder(this.name);
+
+  final String name;
+  int _count = 0;
+  double _priceSum = 0;
+  double _durationSum = 0;
+  double _ratingSum = 0;
+  int _onTime = 0;
+
+  void add(Map<String, dynamic> row) {
+    _count++;
+    final price = row['ongkos_kirim_riil_idr'];
+    if (price is num) _priceSum += price.toDouble();
+    final duration = row['durasi_pengiriman_hari'];
+    if (duration is num) _durationSum += duration.toDouble();
+    final rating = row['rating_produk'];
+    if (rating is num) _ratingSum += rating.toDouble();
+    if (row['status_keterlambatan_pengiriman'] == 'Tepat Waktu') _onTime++;
+  }
+
+  _CourierStat build() => _CourierStat(
+    name: name,
+    avgPrice: _count > 0 ? _priceSum / _count : 0,
+    avgDuration: _count > 0 ? _durationSum / _count : 0,
+    rating: _count > 0 ? _ratingSum / _count : 0,
+    onTimePercent: _count > 0 ? _onTime / _count * 100 : 0,
+    count: _count,
+  );
+}
+
 class _CourierRow extends StatelessWidget {
   const _CourierRow({
     required this.name,
     required this.price,
     required this.duration,
+    required this.subtitle,
+    required this.isBest,
     required this.selected,
     required this.onTap,
   });
@@ -446,6 +626,8 @@ class _CourierRow extends StatelessWidget {
   final String name;
   final String price;
   final String duration;
+  final String subtitle;
+  final bool isBest;
   final bool selected;
   final VoidCallback onTap;
 
@@ -477,17 +659,52 @@ class _CourierRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      name,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            name,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        if (isBest) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.teal,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: const Text(
+                              'Terbaik',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                     Text(
                       'Estimasi $duration',
                       style: const TextStyle(
                         fontSize: 10,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 9,
                         color: AppColors.muted,
                       ),
                     ),
