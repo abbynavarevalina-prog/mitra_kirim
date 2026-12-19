@@ -80,9 +80,10 @@ class _AuthPageState extends State<AuthPage> {
       );
       if (!mounted) return;
       if (result.ok) {
+        final me = await ApiService.me();
         await MerchantData.activateAccount(
           _loginIdentifierController.text.trim(),
-          serverProfile: await ApiService.me(),
+          serverProfile: me?['profil'] as Map<String, dynamic>?,
         );
         if (!mounted) return;
         Navigator.of(context).pushReplacementNamed('/home');
