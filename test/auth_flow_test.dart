@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mitra_kirim/auth.dart';
+import 'package:mitra_kirim/screens/auth.dart';
 import 'package:mitra_kirim/main.dart';
 
 void main() {

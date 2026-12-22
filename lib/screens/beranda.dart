@@ -2,10 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
-import 'app_theme.dart';
-import 'dataset_service.dart';
-import 'kurir.dart';
-import 'merchant_data.dart';
+import 'package:mitra_kirim/data/merchant_data.dart';
+import 'package:mitra_kirim/screens/kurir.dart';
+import 'package:mitra_kirim/services/dataset_service.dart';
+import 'package:mitra_kirim/theme/app_theme.dart';
 
 class BerandaPage extends StatefulWidget {
   const BerandaPage({super.key, required this.onOpenCalculator});

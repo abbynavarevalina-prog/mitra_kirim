@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mitra_kirim/dataset_catalog.dart';
+import 'package:mitra_kirim/data/dataset_catalog.dart';
 
 void main() {
   test('catalog options match the categories and seller provinces in CSV', () {

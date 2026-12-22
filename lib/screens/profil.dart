@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import 'api_service.dart';
-import 'app_theme.dart';
-import 'dataset_service.dart';
-import 'merchant_data.dart';
+import 'package:mitra_kirim/data/merchant_data.dart';
+import 'package:mitra_kirim/services/api_service.dart';
+import 'package:mitra_kirim/services/dataset_service.dart';
+import 'package:mitra_kirim/theme/app_theme.dart';
 
 class ProfilPage extends StatefulWidget {
   const ProfilPage({super.key});

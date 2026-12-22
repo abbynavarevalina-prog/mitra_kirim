@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mitra_kirim/api_service.dart';
-import 'package:mitra_kirim/auth.dart';
-import 'package:mitra_kirim/merchant_data.dart';
-import 'package:mitra_kirim/profil.dart';
+import 'package:mitra_kirim/services/api_service.dart';
+import 'package:mitra_kirim/screens/auth.dart';
+import 'package:mitra_kirim/data/merchant_data.dart';
+import 'package:mitra_kirim/screens/profil.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
