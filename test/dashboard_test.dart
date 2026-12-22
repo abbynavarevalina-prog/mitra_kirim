@@ -36,7 +36,7 @@ void main() {
     expect(find.text('Halo, Kopi Senja'), findsOneWidget);
     expect(find.text('Selamat datang di Mitra Kirim'), findsOneWidget);
     expect(
-      find.text('Pantau ongkir &\nkelola pesananmu hari ini.'),
+      find.text('Pantau ongkir & kelola pesananmu hari ini.'),
       findsOneWidget,
     );
     expect(find.text('Tema Terang'), findsOneWidget);

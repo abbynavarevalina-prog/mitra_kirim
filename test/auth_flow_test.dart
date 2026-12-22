@@ -1,5 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:mitra_kirim/screens/auth.dart';
 import 'package:mitra_kirim/main.dart';
 
@@ -89,7 +93,7 @@ void main() {
     expect(find.text('Masukkan nama toko UMKM'), findsOneWidget);
     expect(find.text('Pilih kategori'), findsOneWidget);
     expect(find.text('Pilih provinsi'), findsOneWidget);
-    expect(find.text('Masukkan email'), findsOneWidget);
+    expect(find.text('Masukkan email Gmail'), findsOneWidget);
     expect(find.text('Minimal 8 karakter'), findsOneWidget);
     expect(find.text('Lanjut'), findsNothing);
     expect(find.text('Langkah 1 dari 2 • Data pemilik dan toko'), findsNothing);
@@ -119,7 +123,7 @@ void main() {
     await tester.ensureVisible(find.widgetWithText(FilledButton, 'Masuk'));
     await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
     await tester.pumpAndSettle();
-    expect(find.text('Email atau nomor HP wajib diisi'), findsOneWidget);
+    expect(find.text('Email Gmail wajib diisi'), findsOneWidget);
   });
 
   testWidgets('valid login explains that the backend is not connected', (
@@ -127,10 +131,10 @@ void main() {
   ) async {
     await tester.pumpWidget(const MaterialApp(home: AuthPage()));
 
-    expect(find.text('Masukkan email'), findsOneWidget);
+    expect(find.text('Masukkan email Gmail'), findsOneWidget);
     await tester.enterText(
       find.byType(TextFormField).at(0),
-      'mitra@example.com',
+      'mitra@gmail.com',
     );
     await tester.enterText(find.byType(TextFormField).at(1), 'password123');
     await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
@@ -144,7 +148,7 @@ void main() {
     );
   });
 
-  testWidgets('forgot password route shows the OTP preview flow', (
+  testWidgets('forgot password requests OTP and resets the password', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 640);
@@ -152,71 +156,103 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: const AuthPage(),
-        routes: {
-          '/forgot-password': (_) => const AuthPage(initialView: 'forgot'),
-        },
-      ),
-    );
+    final client = MockClient((request) async {
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      switch (request.url.path) {
+        case '/api/auth/forgot-password':
+          if (body['email'] == 'mitra@gmail.com') {
+            return http.Response(
+              jsonEncode({'pesan': 'Kode OTP dibuat', 'otp': '483920'}),
+              200,
+            );
+          }
+          return http.Response(
+            jsonEncode({'detail': 'Email tidak terdaftar'}),
+            404,
+          );
+        case '/api/auth/reset-password':
+          if (body['otp'] == '483920') {
+            return http.Response(
+              jsonEncode({'pesan': 'Kata sandi berhasil diubah'}),
+              200,
+            );
+          }
+          return http.Response(
+            jsonEncode({'detail': 'Kode OTP salah'}),
+            400,
+          );
+        default:
+          return http.Response('{}', 404);
+      }
+    });
 
-    await tester.ensureVisible(find.text('Lupa kata sandi?'));
-    await tester.tap(find.text('Lupa kata sandi?'));
-    await tester.pumpAndSettle();
-    expect(find.text('Kirim Kode Verifikasi'), findsOneWidget);
-    expect(find.byType(SingleChildScrollView), findsNothing);
-    expect(tester.takeException(), isNull);
-    expect(find.text('Metode Pengiriman Kode'), findsNothing);
-    expect(find.text('Email'), findsNothing);
-    expect(find.text('WhatsApp'), findsNothing);
-    expect(find.text('Kirim Kode OTP'), findsOneWidget);
+    await http.runWithClient(() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: const AuthPage(),
+          routes: {
+            '/forgot-password': (_) => const AuthPage(initialView: 'forgot'),
+          },
+        ),
+      );
 
-    await tester.enterText(
-      find.byType(TextFormField).first,
-      'mitra@example.com',
-    );
-    await tester.ensureVisible(find.text('Kirim Kode OTP'));
-    await tester.tap(find.widgetWithText(FilledButton, 'Kirim Kode OTP'));
-    await tester.pumpAndSettle();
-    expect(find.text('Pratinjau kode verifikasi'), findsOneWidget);
-    expect(find.textContaining('OTP tidak dikirim'), findsOneWidget);
-    expect(find.byType(SingleChildScrollView), findsNothing);
-    expect(tester.takeException(), isNull);
+      await tester.ensureVisible(find.text('Lupa kata sandi?'));
+      await tester.tap(find.text('Lupa kata sandi?'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kirim Kode Verifikasi'), findsOneWidget);
+      expect(find.text('Kirim Kode OTP'), findsOneWidget);
+      expect(find.byType(SingleChildScrollView), findsNothing);
+      expect(tester.takeException(), isNull);
 
-    await tester.enterText(find.byType(TextFormField).first, '123');
-    await tester.enterText(find.byType(TextFormField).at(1), 'password123');
-    await tester.ensureVisible(find.text('Simpan Kata Sandi Baru'));
-    await tester.tap(
-      find.widgetWithText(FilledButton, 'Simpan Kata Sandi Baru'),
-    );
-    await tester.pumpAndSettle();
-    expect(
-      find.text('Kode belum sesuai. Masukkan 1234 untuk uji coba.'),
-      findsOneWidget,
-    );
-    expect(
-      tester
-          .widget<InputDecorator>(
-            find.descendant(
-              of: find.byType(TextFormField).first,
-              matching: find.byType(InputDecorator),
-            ),
-          )
-          .decoration
-          .errorText,
-      isNull,
-    );
-    expect(tester.takeException(), isNull);
+      // Email tidak terdaftar → error dari backend, tetap di step 1
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        'baru@gmail.com',
+      );
+      await tester.ensureVisible(find.text('Kirim Kode OTP'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Kirim Kode OTP'));
+      await tester.pumpAndSettle();
+      expect(find.text('Email tidak terdaftar'), findsOneWidget);
+      expect(find.text('Kirim Kode Verifikasi'), findsOneWidget);
+      expect(find.byType(SingleChildScrollView), findsNothing);
 
-    await tester.enterText(find.byType(TextFormField).first, '1234');
-    await tester.ensureVisible(find.text('Simpan Kata Sandi Baru'));
-    await tester.tap(
-      find.widgetWithText(FilledButton, 'Simpan Kata Sandi Baru'),
-    );
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Kata sandi belum diubah.'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+      // Email terdaftar → OTP dari backend tampil di layar
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        'mitra@gmail.com',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Kirim Kode OTP'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kode OTP kamu'), findsOneWidget);
+      expect(find.text('483920'), findsOneWidget);
+      expect(find.text('Kode Verifikasi (6 Digit)'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // OTP salah → error inline + pesan backend
+      await tester.enterText(find.byType(TextFormField).first, '000000');
+      await tester.enterText(find.byType(TextFormField).at(1), 'passwordBaru1');
+      await tester.ensureVisible(find.text('Simpan Kata Sandi Baru'));
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Simpan Kata Sandi Baru'),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Kode OTP salah atau sudah kedaluwarsa.'),
+        findsOneWidget,
+      );
+      expect(find.text('Kode OTP salah'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // OTP benar → password diganti, kembali ke halaman login
+      await tester.enterText(find.byType(TextFormField).first, '483920');
+      await tester.ensureVisible(find.text('Simpan Kata Sandi Baru'));
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Simpan Kata Sandi Baru'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Selamat Datang Kembali'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }, () => client);
   });
 
   testWidgets(

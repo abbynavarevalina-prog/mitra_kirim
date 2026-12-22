@@ -47,10 +47,10 @@ SPLASH
 - Setelah registrasi berhasil → kembali ke view login.
 
 ### 2.4 Lupa Kata Sandi (`lib/auth.dart` — view `forgot`)
-- Input: Email atau Nomor HP terdaftar.
-- Kirim kode OTP (demo: pratinjau saja, backend OTP belum terhubung).
-- Masukkan kode verifikasi (demo: `1234`) dan kata sandi baru.
-- Setelah reset → kembali ke login.
+- Input: Email Gmail terdaftar → `POST /api/auth/forgot-password`.
+- OTP 6 digit dari backend ditampilkan di layar setelah loading simulasi ±3 detik (mode demo, belum dikirim ke email/SMS).
+- Masukkan kode OTP + kata sandi baru → `POST /api/auth/reset-password` (OTP salah/expired/kedaluwarsa ditolak backend).
+- Setelah reset berhasil → kembali ke login.
 
 ### 2.5 Halaman Utama / Home (`lib/app_shell.dart`)
 Bottom Navigation dengan 5 halaman:
@@ -151,6 +151,8 @@ Endpoint yang diharapkan oleh `lib/api_service.dart`:
 | `/api/auth/register` | POST | Pendaftaran mitra UMKM. |
 | `/api/auth/login` | POST | Login, kembalikan `access_token`. |
 | `/api/auth/me` | GET | Data profil user yang login. |
+| `/api/auth/forgot-password` | POST | Minta OTP reset kata sandi (OTP ikut di response untuk demo). |
+| `/api/auth/reset-password` | POST | Verifikasi OTP lalu ganti kata sandi. |
 | `/api/health` | GET | Health check. |
 | `/api/stats/summary` | GET | Ringkasan metrik toko. |
 | `/api/stats/charts` | GET | Data grafik dengan filter. |

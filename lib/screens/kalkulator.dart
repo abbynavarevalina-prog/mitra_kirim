@@ -542,12 +542,16 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
                       'Rp0',
                       style: TextStyle(color: context.themeMuted, fontSize: 10),
                     ),
-                    Text(
-                      'Subsidi ongkir   ${_rupiah(_subsidy.round())}',
-                      style: TextStyle(
-                        color: context.themePrimary,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 11,
+                    Flexible(
+                      child: Text(
+                        'Subsidi ongkir   ${_rupiah(_subsidy.round())}',
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: context.themePrimary,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 11,
+                        ),
                       ),
                     ),
                     Text(
