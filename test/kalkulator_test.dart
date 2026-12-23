@@ -39,6 +39,13 @@ void main() {
       const MaterialApp(home: Scaffold(body: KalkulatorPage())),
     );
 
+    final modeSelector = tester.getRect(find.byType(SegmentedButton<bool>));
+    final firstCategoryChip = tester.getRect(find.byType(ChoiceChip).first);
+    expect(
+      firstCategoryChip.top - modeSelector.bottom,
+      greaterThanOrEqualTo(12),
+    );
+
     await tester.tap(find.text('Kuliner & Makanan Ringan Khas').first);
     await tester.pumpAndSettle();
 

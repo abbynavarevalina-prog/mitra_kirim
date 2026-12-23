@@ -333,6 +333,7 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
           onSelectionChanged: (selection) =>
               setState(() => _useCsvSamples = selection.first),
         ),
+        const SizedBox(height: 12),
         if (_useCsvSamples) ...[
           AppCard(
             child: Column(
@@ -359,12 +360,16 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
         ],
         if (!_useCsvSamples)
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: 12,
+            runSpacing: 12,
             children: [
               for (final item in _categories)
                 ChoiceChip(
                   label: Text(item),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
                   selected: item == _category,
                   onSelected: (_) => setState(() {
                     _category = item;
