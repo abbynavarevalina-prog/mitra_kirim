@@ -18,7 +18,10 @@ class _AsistenPageState extends State<AsistenPage> {
   final _scrollController = ScrollController();
   bool _isLoading = false;
   final List<_ChatMessage> _messages = [
-    const _ChatMessage('Halo! Ada yang bisa dibantu seputar ongkir, kurir, atau bisnis tokomu?', false),
+    const _ChatMessage(
+      'Halo! Ada yang bisa dibantu seputar ongkir, kurir, atau bisnis tokomu?',
+      false,
+    ),
   ];
 
   @override
@@ -93,15 +96,34 @@ class _AsistenPageState extends State<AsistenPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Asisten Mitra Kirim', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-                    Text('Teman konsultasi bisnis UMKM', style: TextStyle(color: AppColors.muted, fontSize: 12)),
+                    Text(
+                      'Asisten Mitra Kirim',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      'Teman konsultasi bisnis UMKM',
+                      style: TextStyle(color: AppColors.muted, fontSize: 12),
+                    ),
                   ],
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(20)),
-                child: const Text('AI Pintar', style: TextStyle(color: AppColors.teal, fontSize: 10, fontWeight: FontWeight.w700)),
+                decoration: BoxDecoration(
+                  color: AppColors.mint,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Text(
+                  'AI Pintar',
+                  style: TextStyle(
+                    color: AppColors.teal,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ],
           ),
@@ -123,22 +145,36 @@ class _AsistenPageState extends State<AsistenPage> {
               }
               final message = _messages[index];
               return Align(
-                alignment: message.fromUser ? Alignment.centerRight : Alignment.centerLeft,
+                alignment: message.fromUser
+                    ? Alignment.centerRight
+                    : Alignment.centerLeft,
                 child: Container(
-                  constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .82),
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width * .82,
+                  ),
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(13),
                   decoration: BoxDecoration(
                     color: message.fromUser ? AppColors.teal : Colors.white,
                     borderRadius: BorderRadius.circular(18).copyWith(
-                      bottomRight: message.fromUser ? const Radius.circular(5) : null,
-                      bottomLeft: message.fromUser ? null : const Radius.circular(5),
+                      bottomRight: message.fromUser
+                          ? const Radius.circular(5)
+                          : null,
+                      bottomLeft: message.fromUser
+                          ? null
+                          : const Radius.circular(5),
                     ),
-                    border: message.fromUser ? null : Border.all(color: AppColors.line),
+                    border: message.fromUser
+                        ? null
+                        : Border.all(color: AppColors.line),
                   ),
                   child: Text(
                     message.text,
-                    style: TextStyle(color: message.fromUser ? Colors.white : AppColors.ink, fontSize: 13, height: 1.45),
+                    style: TextStyle(
+                      color: message.fromUser ? Colors.white : AppColors.ink,
+                      fontSize: 13,
+                      height: 1.45,
+                    ),
                   ),
                 ),
               );
@@ -151,7 +187,11 @@ class _AsistenPageState extends State<AsistenPage> {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 14),
             children: [
-              for (final prompt in ['Kurir terbaik ke Papua?', 'Kenapa ongkir tinggi?', 'Strategi subsidi'])
+              for (final prompt in [
+                'Kurir terbaik ke Papua?',
+                'Kenapa churn tinggi?',
+                'Strategi subsidi ongkir 3T',
+              ])
                 Padding(
                   padding: const EdgeInsets.only(right: 7),
                   child: ActionChip(
@@ -187,7 +227,10 @@ class _AsistenPageState extends State<AsistenPage> {
                 IconButton.filled(
                   onPressed: _isLoading ? null : _send,
                   icon: const Icon(Icons.send_rounded, size: 18),
-                  style: IconButton.styleFrom(backgroundColor: AppColors.teal, foregroundColor: Colors.white),
+                  style: IconButton.styleFrom(
+                    backgroundColor: AppColors.teal,
+                    foregroundColor: Colors.white,
+                  ),
                 ),
               ],
             ),

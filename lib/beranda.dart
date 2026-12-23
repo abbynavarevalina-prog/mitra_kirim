@@ -276,7 +276,7 @@ class _BerandaPageState extends State<BerandaPage> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton.icon(
-                    onPressed: () {},
+                    onPressed: widget.onOpenCalculator,
                     icon: const Icon(Icons.arrow_forward, size: 15),
                     label: const Text('Lihat Saran'),
                   ),

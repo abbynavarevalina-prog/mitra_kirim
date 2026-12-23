@@ -18,9 +18,11 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
   static const _provinces = DatasetCatalog.sellerProvinces;
   static const _categories = DatasetCatalog.categories;
   final _weightController = TextEditingController(text: '1');
+  final _valueController = TextEditingController(text: '185000');
   String _origin = _initialOrigin;
   String _destination = 'Maluku Utara';
   String _category = _initialCategory;
+  bool _useCsvSamples = false;
   bool _calculated = false;
   int _weight = 1;
   double _subsidy = 10000;
@@ -28,6 +30,46 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
   bool _loadingRoute = false;
   Map<String, dynamic>? _routeStats;
   List<_CourierStat> _courierStats = const [];
+  Map<String, num> _riskDistribution = const {};
+
+  static const _csvSamples = [
+    _CsvSample(
+      id: 'TRX_07300',
+      origin: 'Jawa Tengah',
+      destination: 'Maluku Utara',
+      category: 'Kuliner & Makanan Ringan Khas',
+      value: 88000,
+      label: 'Kuliner',
+      risk: 'Kritis',
+    ),
+    _CsvSample(
+      id: 'TRX_00993',
+      origin: 'Banten',
+      destination: 'Gorontalo',
+      category: 'Kopi & Minuman Olahan',
+      value: 178000,
+      label: 'Kopi',
+      risk: 'Kritis',
+    ),
+    _CsvSample(
+      id: 'TRX_06324',
+      origin: 'Jawa Timur',
+      destination: 'Jawa Barat',
+      category: 'Kriya & Kerajinan Tangan',
+      value: 1390000,
+      label: 'Kriya',
+      risk: 'Rendah',
+    ),
+    _CsvSample(
+      id: 'TRX_08311',
+      origin: 'Bengkulu',
+      destination: 'Jawa Tengah',
+      category: 'Fashion Muslim & Batik',
+      value: 722000,
+      label: 'Batik',
+      risk: 'Sedang',
+    ),
+  ];
 
   static String get _initialOrigin {
     final province = MerchantData.profile.value.province;
@@ -42,7 +84,61 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
   @override
   void dispose() {
     _weightController.dispose();
+    _valueController.dispose();
     super.dispose();
+  }
+
+  Map<String, double> get _riskPercentages {
+    final total = _riskDistribution.values.fold<num>(
+      0,
+      (sum, value) => sum + value,
+    );
+    if (total <= 0) return const {};
+    return {
+      for (final level in const ['Kritis', 'Tinggi', 'Sedang', 'Rendah'])
+        level: (_riskDistribution[level] ?? 0) / total * 100,
+    };
+  }
+
+  int? get _recommendedSubsidy {
+    final shipping = _estimasiOngkir;
+    final value = int.tryParse(_valueController.text.trim());
+    if (shipping == null || value == null || value <= 0) return null;
+    return (shipping - (value * .18).round()).clamp(0, shipping);
+  }
+
+  String get _shippingRatio {
+    final shipping = _estimasiOngkir;
+    final value = int.tryParse(_valueController.text.trim());
+    if (shipping == null || value == null || value <= 0) return '—';
+    return '${(shipping / value * 100).toStringAsFixed(1)}%';
+  }
+
+  void _selectCsvSample(_CsvSample sample) {
+    setState(() {
+      _origin = sample.origin;
+      _destination = sample.destination;
+      _category = sample.category;
+      _valueController.text = sample.value.toString();
+      _calculated = false;
+    });
+    _calculate();
+  }
+
+  void _resetForm() {
+    setState(() {
+      _origin = _initialOrigin;
+      _destination = 'Maluku Utara';
+      _category = _initialCategory;
+      _weightController.text = '1';
+      _valueController.text = '185000';
+      _subsidy = 10000;
+      _selectedCourier = '';
+      _calculated = false;
+      _routeStats = null;
+      _courierStats = const [];
+      _riskDistribution = const {};
+    });
   }
 
   Future<void> _calculate() async {
@@ -53,12 +149,20 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
       );
       return;
     }
+    final itemValue = int.tryParse(_valueController.text.trim());
+    if (itemValue == null || itemValue < 1) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Masukkan nilai barang lebih dari Rp0.')),
+      );
+      return;
+    }
     setState(() {
       _weight = parsedWeight;
       _calculated = true;
       _loadingRoute = true;
       _routeStats = null;
       _courierStats = const [];
+      _riskDistribution = const {};
     });
     await _loadRouteData();
 
@@ -72,7 +176,8 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
       price: _estimasiOngkir ?? _priceFor(0),
       duration: _estimasiDurasi ?? '5–7 hari',
       detail:
-          'Berat $parsedWeight kg • Subsidi ongkir ${_rupiah(_subsidy.round())}.',
+          'Berat $parsedWeight kg • Nilai barang ${_rupiah(itemValue)} • '
+          'Subsidi ongkir ${_rupiah(_subsidy.round())}.',
       createdAt: DateTime.now(),
     );
     try {
@@ -92,14 +197,20 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
 
   void _updateRisk(Map<String, dynamic>? stats) {
     final distribusi = stats?['distribusi_risiko_churn'];
-    if (distribusi is! Map || distribusi.isEmpty) {
+    final parsed = <String, num>{
+      if (distribusi is Map)
+        for (final entry in distribusi.entries)
+          if (entry.value is num) entry.key.toString(): entry.value as num,
+    };
+    _riskDistribution = parsed;
+    final total = parsed.values.fold<num>(0, (sum, value) => sum + value);
+    if (total <= 0) {
       _riskLabel = 'Risiko rendah';
       _riskColor = AppColors.teal;
       return;
     }
-    final total = distribusi.values.fold<num>(0, (sum, v) => sum + (v as num));
-    final tinggi = ((distribusi['Tinggi'] ?? 0) + (distribusi['Kritis'] ?? 0)) as num;
-    final sedang = (distribusi['Sedang'] ?? 0) as num;
+    final tinggi = (parsed['Tinggi'] ?? 0) + (parsed['Kritis'] ?? 0);
+    final sedang = parsed['Sedang'] ?? 0;
     final pctTinggi = total > 0 ? tinggi / total : 0;
     final pctSedang = total > 0 ? sedang / total : 0;
     if (pctTinggi >= 0.3) {
@@ -115,7 +226,8 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
   }
 
   int? get _estimasiOngkir {
-    final value = _routeStats?['estimasi_ongkir'] ?? _routeStats?['rata_rata_ongkir'];
+    final value =
+        _routeStats?['estimasi_ongkir'] ?? _routeStats?['rata_rata_ongkir'];
     return value is num ? value.round() : null;
   }
 
@@ -204,109 +316,174 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
           title: 'Kalkulator Ongkir & Risiko',
           subtitle: 'Hitung estimasi ongkir & batas subsidi aman.',
         ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final item in _categories)
-              ChoiceChip(
-                label: Text(item),
-                selected: item == _category,
-                onSelected: (_) => setState(() {
-                  _category = item;
-                  _calculated = false;
-                }),
-                selectedColor: AppColors.mint,
-                labelStyle: TextStyle(
-                  color: item == _category ? AppColors.teal : AppColors.muted,
-                  fontSize: 11,
-                ),
-              ),
+        SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(
+              value: false,
+              icon: Icon(Icons.edit_outlined),
+              label: Text('Input Manual'),
+            ),
+            ButtonSegment(
+              value: true,
+              icon: Icon(Icons.table_chart_outlined),
+              label: Text('Sampel CSV 2026'),
+            ),
           ],
+          selected: {_useCsvSamples},
+          onSelectionChanged: (selection) =>
+              setState(() => _useCsvSamples = selection.first),
         ),
-        const SizedBox(height: 14),
-        AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Row(
-                children: [
-                  Icon(Icons.route_outlined, color: AppColors.teal, size: 19),
-                  SizedBox(width: 8),
-                  Text(
-                    'Detail Pengiriman',
-                    style: TextStyle(fontWeight: FontWeight.w800),
+        if (_useCsvSamples) ...[
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SectionTitle(
+                  'Pilih Sampel Transaksi',
+                  trailing: _StatusPill(
+                    label: '1 ketuk hitung',
+                    color: AppColors.teal,
                   ),
-                ],
-              ),
-              const SizedBox(height: 15),
-              Row(
-                children: [
-                  Expanded(
-                    child: _dropdown(
-                      'Provinsi Asal',
-                      _origin,
-                      _provinces,
-                      (value) => setState(() {
-                        _origin = value!;
-                        _calculated = false;
-                      }),
-                    ),
-                  ),
-                  const Padding(
-                    padding: EdgeInsets.only(top: 18, left: 7, right: 7),
-                    child: Icon(
-                      Icons.arrow_forward,
-                      color: AppColors.teal,
-                      size: 18,
-                    ),
-                  ),
-                  Expanded(
-                    child: _dropdown(
-                      'Provinsi Tujuan',
-                      _destination,
-                      _provinces,
-                      (value) => setState(() {
-                        _destination = value!;
-                        _calculated = false;
-                      }),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 13),
-              _dropdown(
-                'Kategori Produk',
-                _category,
-                _categories,
-                (value) => setState(() {
-                  _category = value!;
-                  _calculated = false;
-                }),
-              ),
-              const SizedBox(height: 13),
-              const Text(
-                'Berat Barang (kg)',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 6),
-              TextField(
-                controller: _weightController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  hintText: 'Contoh: 1',
-                  suffixText: 'kg',
                 ),
-              ),
-              const SizedBox(height: 15),
-              PrimaryButton(
-                label: 'Hitung Risiko',
-                onPressed: _calculate,
-                icon: Icons.calculate_outlined,
-              ),
+                const SizedBox(height: 8),
+                for (final sample in _csvSamples) ...[
+                  if (sample != _csvSamples.first) const SizedBox(height: 7),
+                  _SampleTransactionTile(
+                    sample: sample,
+                    onTap: () => _selectCsvSample(sample),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+        if (!_useCsvSamples)
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final item in _categories)
+                ChoiceChip(
+                  label: Text(item),
+                  selected: item == _category,
+                  onSelected: (_) => setState(() {
+                    _category = item;
+                    _calculated = false;
+                  }),
+                  selectedColor: AppColors.mint,
+                  labelStyle: TextStyle(
+                    color: item == _category ? AppColors.teal : AppColors.muted,
+                    fontSize: 11,
+                  ),
+                ),
             ],
           ),
-        ),
+        if (!_useCsvSamples) const SizedBox(height: 14),
+        if (!_useCsvSamples)
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.route_outlined, color: AppColors.teal, size: 19),
+                    SizedBox(width: 8),
+                    Text(
+                      'Detail Pengiriman',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 15),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _dropdown(
+                        'Provinsi Asal',
+                        _origin,
+                        _provinces,
+                        (value) => setState(() {
+                          _origin = value!;
+                          _calculated = false;
+                        }),
+                      ),
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.only(top: 18, left: 7, right: 7),
+                      child: Icon(
+                        Icons.arrow_forward,
+                        color: AppColors.teal,
+                        size: 18,
+                      ),
+                    ),
+                    Expanded(
+                      child: _dropdown(
+                        'Provinsi Tujuan',
+                        _destination,
+                        _provinces,
+                        (value) => setState(() {
+                          _destination = value!;
+                          _calculated = false;
+                        }),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 13),
+                _dropdown(
+                  'Kategori Produk',
+                  _category,
+                  _categories,
+                  (value) => setState(() {
+                    _category = value!;
+                    _calculated = false;
+                  }),
+                ),
+                const SizedBox(height: 13),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _numberInput(
+                        label: 'Berat Barang',
+                        controller: _weightController,
+                        hint: '1',
+                        suffix: 'kg',
+                        onChanged: () => setState(() => _calculated = false),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _numberInput(
+                        label: 'Nilai Barang',
+                        controller: _valueController,
+                        hint: '185000',
+                        prefix: 'Rp',
+                        onChanged: () => setState(() => _calculated = false),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 15),
+                Row(
+                  children: [
+                    Expanded(
+                      child: PrimaryButton(
+                        label: 'Hitung & Klasifikasikan',
+                        onPressed: _calculate,
+                        icon: Icons.analytics_outlined,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.outlined(
+                      tooltip: 'Reset formulir',
+                      onPressed: _resetForm,
+                      icon: const Icon(Icons.restart_alt),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         if (_calculated) ...[
           const SizedBox(height: 15),
           AppCard(
@@ -315,10 +492,7 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
               children: [
                 SectionTitle(
                   'Hasil Analisis Rute',
-                  trailing: _StatusPill(
-                    label: _riskLabel,
-                    color: _riskColor,
-                  ),
+                  trailing: _StatusPill(label: _riskLabel, color: _riskColor),
                 ),
                 const SizedBox(height: 13),
                 Row(
@@ -335,12 +509,81 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
                     Expanded(
                       child: _ResultTile(
                         label: 'Estimasi Durasi',
-                        value: _estimasiDurasi ??
+                        value:
+                            _estimasiDurasi ??
                             (_loadingRoute ? 'Memuat…' : '-'),
                       ),
                     ),
                   ],
                 ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _ResultTile(
+                        label: 'Kurir Terbaik',
+                        value:
+                            _routeStats?['kurir_terbaik']?.toString() ??
+                            (_loadingRoute ? 'Memuat…' : 'Belum tersedia'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _ResultTile(
+                        label: 'Saran Subsidi',
+                        value: _recommendedSubsidy == null
+                            ? '—'
+                            : _rupiah(_recommendedSubsidy!),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Rasio ongkir / nilai barang',
+                      style: TextStyle(fontSize: 11, color: AppColors.muted),
+                    ),
+                    Text(
+                      _shippingRatio,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                const Divider(height: 1),
+                const SizedBox(height: 12),
+                const SectionTitle(
+                  'Probabilitas Risiko Rute',
+                  trailing: Icon(
+                    Icons.analytics_outlined,
+                    color: AppColors.teal,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (_riskPercentages.isEmpty)
+                  const Text(
+                    'Klasifikasi probabilitas belum tersedia dari data rute.',
+                    style: TextStyle(fontSize: 11, color: AppColors.muted),
+                  )
+                else
+                  for (final entry in _riskPercentages.entries)
+                    _RiskProbabilityBar(
+                      label: entry.key,
+                      percent: entry.value,
+                      color: switch (entry.key) {
+                        'Kritis' => AppColors.red,
+                        'Tinggi' => const Color(0xFFC87D87),
+                        'Sedang' => AppColors.orange,
+                        _ => AppColors.teal,
+                      },
+                    ),
                 const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.all(12),
@@ -462,6 +705,40 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
     );
   }
 
+  Widget _numberInput({
+    required String label,
+    required TextEditingController controller,
+    required String hint,
+    required VoidCallback onChanged,
+    String? prefix,
+    String? suffix,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          controller: controller,
+          keyboardType: TextInputType.number,
+          onChanged: (_) => onChanged(),
+          decoration: InputDecoration(
+            hintText: hint,
+            prefixText: prefix,
+            suffixText: suffix,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: 12,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _dropdown(
     String label,
     String value,
@@ -498,6 +775,131 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
           onChanged: onChanged,
         ),
       ],
+    );
+  }
+}
+
+class _CsvSample {
+  const _CsvSample({
+    required this.id,
+    required this.origin,
+    required this.destination,
+    required this.category,
+    required this.value,
+    required this.label,
+    required this.risk,
+  });
+
+  final String id;
+  final String origin;
+  final String destination;
+  final String category;
+  final int value;
+  final String label;
+  final String risk;
+}
+
+class _SampleTransactionTile extends StatelessWidget {
+  const _SampleTransactionTile({required this.sample, required this.onTap});
+
+  final _CsvSample sample;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final riskColor = switch (sample.risk) {
+      'Kritis' => AppColors.red,
+      'Sedang' => AppColors.orange,
+      _ => AppColors.teal,
+    };
+    return Material(
+      color: AppColors.cream,
+      borderRadius: BorderRadius.circular(13),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(13),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.receipt_long_outlined,
+                color: AppColors.teal,
+                size: 19,
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${sample.id} • ${sample.origin} → ${sample.destination}',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${sample.label} • Rp${sample.value}',
+                      style: const TextStyle(
+                        fontSize: 10,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              _StatusPill(label: sample.risk, color: riskColor),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RiskProbabilityBar extends StatelessWidget {
+  const _RiskProbabilityBar({
+    required this.label,
+    required this.percent,
+    required this.color,
+  });
+
+  final String label;
+  final double percent;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(label, style: const TextStyle(fontSize: 11)),
+              ),
+              Text(
+                '${percent.toStringAsFixed(1)}%',
+                style: const TextStyle(fontSize: 11),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          LinearProgressIndicator(
+            value: (percent / 100).clamp(0, 1),
+            minHeight: 7,
+            color: color,
+            backgroundColor: AppColors.line,
+            borderRadius: BorderRadius.circular(8),
+          ),
+        ],
+      ),
     );
   }
 }

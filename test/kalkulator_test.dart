@@ -5,6 +5,30 @@ import 'package:mitra_kirim/merchant_data.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('calculator switches between manual and CSV sample modes', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await MerchantData.init();
+
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: KalkulatorPage())),
+    );
+
+    expect(find.text('Detail Pengiriman'), findsOneWidget);
+    await tester.tap(find.text('Sampel CSV 2026'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pilih Sampel Transaksi'), findsOneWidget);
+    expect(find.textContaining('TRX_07300'), findsOneWidget);
+    expect(find.text('Detail Pengiriman'), findsNothing);
+
+    await tester.tap(find.text('Input Manual'));
+    await tester.pumpAndSettle();
+    expect(find.text('Detail Pengiriman'), findsOneWidget);
+    expect(find.text('Pilih Sampel Transaksi'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('category chips stay in sync with the product dropdown', (
     tester,
   ) async {
@@ -44,7 +68,9 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: KalkulatorPage())),
     );
-    await tester.tap(find.widgetWithText(FilledButton, 'Hitung Risiko'));
+    await tester.tap(
+      find.widgetWithText(FilledButton, 'Hitung & Klasifikasikan'),
+    );
     await tester.pumpAndSettle();
 
     expect(MerchantData.simulations.value, hasLength(1));

@@ -21,6 +21,9 @@ class _EksporPageState extends State<EksporPage> {
   String? _error;
   Map<String, dynamic>? _charts;
   List<Map<String, dynamic>> _reviews = const [];
+  List<_ProvinceSummary> _provinceSummaries = const [];
+  String? _selectedProvince;
+  String? _provinceError;
 
   @override
   void initState() {
@@ -44,16 +47,18 @@ class _EksporPageState extends State<EksporPage> {
     });
     try {
       final chartsRes = await ApiService.charts(_query);
-      final reviewsRes = await ApiService.reviews({
+      final reviewsRes = await ApiService.reviews({...?_query, 'limit': '5'});
+      final transactionsRes = await ApiService.transactions({
         ...?_query,
-        'limit': '5',
+        'limit': '500',
       });
       if (!mounted) return;
 
       if (chartsRes.statusCode != 200) {
         setState(() {
           _loading = false;
-          _error = 'Data grafik tidak dapat dimuat (HTTP ${chartsRes.statusCode}).';
+          _error =
+              'Data grafik tidak dapat dimuat (HTTP ${chartsRes.statusCode}).';
         });
         return;
       }
@@ -62,12 +67,31 @@ class _EksporPageState extends State<EksporPage> {
       final reviewsBody = reviewsRes.statusCode == 200
           ? jsonDecode(reviewsRes.body)
           : <dynamic>[];
+      final transactionsBody = transactionsRes.statusCode == 200
+          ? jsonDecode(transactionsRes.body)
+          : null;
+      final transactionRows =
+          transactionsBody is Map && transactionsBody['data'] is List
+          ? (transactionsBody['data'] as List)
+                .whereType<Map<String, dynamic>>()
+                .toList()
+          : const <Map<String, dynamic>>[];
+      final provinces = _summarizeProvinces(transactionRows);
 
       setState(() {
         _charts = chartsBody is Map<String, dynamic> ? chartsBody : null;
         _reviews = reviewsBody is List
             ? reviewsBody.whereType<Map<String, dynamic>>().toList()
             : const [];
+        _provinceSummaries = provinces;
+        _provinceError = transactionsRes.statusCode == 200
+            ? (provinces.isEmpty ? 'Belum ada data rating provinsi.' : null)
+            : 'Data rating provinsi tidak dapat dimuat (HTTP ${transactionsRes.statusCode}).';
+        if (!_provinceSummaries.any(
+          (item) => item.province == _selectedProvince,
+        )) {
+          _selectedProvince = _provinceSummaries.firstOrNull?.province;
+        }
         _loading = false;
       });
     } catch (_) {
@@ -80,6 +104,19 @@ class _EksporPageState extends State<EksporPage> {
   }
 
   // ---------- Parsing helper ----------
+
+  List<_ProvinceSummary> _summarizeProvinces(List<Map<String, dynamic>> rows) {
+    final grouped = <String, _ProvinceSummaryBuilder>{};
+    for (final row in rows) {
+      final province = row['provinsi_penjual']?.toString().trim() ?? '';
+      if (province.isEmpty) continue;
+      grouped
+          .putIfAbsent(province, () => _ProvinceSummaryBuilder(province))
+          .add(row);
+    }
+    return grouped.values.map((item) => item.build()).toList()
+      ..sort((a, b) => a.province.compareTo(b.province));
+  }
 
   Map<String, num> _dist(String key) {
     final raw = _charts?[key];
@@ -190,7 +227,8 @@ class _EksporPageState extends State<EksporPage> {
       children: [
         const PageHeading(
           title: 'Eksplor Data',
-          subtitle: 'Pola pengiriman, rating provinsi, dan ulasan pelanggan UMKM.',
+          subtitle:
+              'Pola pengiriman, rating provinsi, dan ulasan pelanggan UMKM.',
         ),
         AppCard(
           child: Column(
@@ -246,9 +284,7 @@ class _EksporPageState extends State<EksporPage> {
                   ),
                   Expanded(
                     child: _SummaryStat(
-                      value: _loading || total is! num
-                          ? '…'
-                          : total.toString(),
+                      value: _loading || total is! num ? '…' : total.toString(),
                       label: 'Transaksi',
                     ),
                   ),
@@ -417,38 +453,52 @@ class _EksporPageState extends State<EksporPage> {
                   style: TextStyle(color: AppColors.muted, fontSize: 11),
                 ),
                 const SizedBox(height: 13),
-                Container(
-                  height: 130,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: AppColors.cream,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Center(
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                if (_loading)
+                  const LinearProgressIndicator()
+                else if (_provinceError != null)
+                  Text(
+                    _provinceError!,
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 11,
+                    ),
+                  )
+                else ...[
+                  SizedBox(
+                    height: 38,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
                       children: [
-                        const Icon(
-                          Icons.public,
-                          size: 54,
-                          color: AppColors.teal,
-                        ),
-                        const SizedBox(width: 12),
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            for (final entry in _dist('per_platform').entries)
-                              Text(
-                                '${entry.key}: ${entry.value}',
-                                style: const TextStyle(fontSize: 11),
+                        for (final item in _provinceSummaries)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: ChoiceChip(
+                              label: Text(item.province),
+                              selected: item.province == _selectedProvince,
+                              onSelected: (_) => setState(
+                                () => _selectedProvince = item.province,
                               ),
-                          ],
-                        ),
+                              selectedColor: AppColors.mint,
+                              labelStyle: TextStyle(
+                                color: item.province == _selectedProvince
+                                    ? AppColors.teal
+                                    : AppColors.muted,
+                                fontSize: 10,
+                              ),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                          ),
                       ],
                     ),
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  if (_selectedProvince != null)
+                    _ProvinceDetail(
+                      summary: _provinceSummaries.firstWhere(
+                        (item) => item.province == _selectedProvince,
+                      ),
+                    ),
+                ],
               ],
             ),
           ),
@@ -500,6 +550,99 @@ class _EksporPageState extends State<EksporPage> {
       '$seller → $buyer',
       row['teks_ulasan_konsumen']?.toString() ?? '',
       score >= 4 ? 'Positif' : 'Negatif',
+    );
+  }
+}
+
+class _ProvinceSummary {
+  const _ProvinceSummary({
+    required this.province,
+    required this.transactions,
+    required this.averageRating,
+    required this.averageShipping,
+  });
+
+  final String province;
+  final int transactions;
+  final double? averageRating;
+  final double? averageShipping;
+}
+
+class _ProvinceSummaryBuilder {
+  _ProvinceSummaryBuilder(this.province);
+
+  final String province;
+  int _transactions = 0;
+  double _ratingTotal = 0;
+  int _ratingCount = 0;
+  double _shippingTotal = 0;
+  int _shippingCount = 0;
+
+  void add(Map<String, dynamic> row) {
+    _transactions++;
+    final rating = row['rating_produk'];
+    if (rating is num) {
+      _ratingTotal += rating.toDouble();
+      _ratingCount++;
+    }
+    final shipping = row['ongkos_kirim_riil_idr'];
+    if (shipping is num) {
+      _shippingTotal += shipping.toDouble();
+      _shippingCount++;
+    }
+  }
+
+  _ProvinceSummary build() => _ProvinceSummary(
+    province: province,
+    transactions: _transactions,
+    averageRating: _ratingCount == 0 ? null : _ratingTotal / _ratingCount,
+    averageShipping: _shippingCount == 0
+        ? null
+        : _shippingTotal / _shippingCount,
+  );
+}
+
+class _ProvinceDetail extends StatelessWidget {
+  const _ProvinceDetail({required this.summary});
+
+  final _ProvinceSummary summary;
+
+  String _rupiah(double? value) {
+    if (value == null) return '—';
+    final amount = value.round().toString();
+    return 'Rp${amount.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => '.')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: AppColors.cream,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.location_on_outlined, color: AppColors.teal),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  summary.province,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                Text(
+                  '${summary.transactions} transaksi • Rating ${summary.averageRating?.toStringAsFixed(1) ?? '—'} • Ongkir rata-rata ${_rupiah(summary.averageShipping)}',
+                  style: const TextStyle(color: AppColors.muted, fontSize: 10),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
