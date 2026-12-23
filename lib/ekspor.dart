@@ -538,11 +538,16 @@ class _EksporPageState extends State<EksporPage> {
                     ),
                   ],
                   const SizedBox(height: 12),
-                  _IndonesiaRatingMap(
-                    regions: _mapRegions,
-                    selectedRegion: _selectedMapRegion,
-                    onRegionSelected: (name) =>
-                        setState(() => _selectedMapRegion = name),
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 460),
+                      child: _IndonesiaRatingMap(
+                        regions: _mapRegions,
+                        selectedRegion: _selectedMapRegion,
+                        onRegionSelected: (name) =>
+                            setState(() => _selectedMapRegion = name),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 12),
                   const Wrap(
@@ -552,9 +557,9 @@ class _EksporPageState extends State<EksporPage> {
                       _Legend(color: Color(0xFF168277), label: 'Rating ≥ 4.3'),
                       _Legend(
                         color: Color(0xFFEEA344),
-                        label: 'Rating 3.1–4.2',
+                        label: 'Rating 4.0–4.2',
                       ),
-                      _Legend(color: Color(0xFFD96A75), label: 'Rating < 3.1'),
+                      _Legend(color: Color(0xFFD96A75), label: 'Rating < 4.0'),
                     ],
                   ),
                   if (selectedMapRegion != null) ...[
@@ -902,7 +907,7 @@ class _IndonesiaRatingPainter extends CustomPainter {
   static Color _ratingColor(double? rating) {
     if (rating == null) return const Color(0xFFC9D2CF);
     if (rating >= 4.3) return const Color(0xFF168277);
-    if (rating >= 3.1) return const Color(0xFFEEA344);
+    if (rating >= 4.0) return const Color(0xFFEEA344);
     return const Color(0xFFD96A75);
   }
 
