@@ -21,8 +21,8 @@ class _EksporPageState extends State<EksporPage> {
   String? _error;
   Map<String, dynamic>? _charts;
   List<Map<String, dynamic>> _reviews = const [];
-  List<_ProvinceSummary> _provinceSummaries = const [];
-  String? _selectedProvince;
+  List<_MapRegionSummary> _mapRegions = const [];
+  String? _selectedMapRegion;
   String? _provinceError;
 
   @override
@@ -77,20 +77,19 @@ class _EksporPageState extends State<EksporPage> {
                 .toList()
           : const <Map<String, dynamic>>[];
       final provinces = _summarizeProvinces(transactionRows);
+      final regions = _summarizeMapRegions(provinces);
 
       setState(() {
         _charts = chartsBody is Map<String, dynamic> ? chartsBody : null;
         _reviews = reviewsBody is List
             ? reviewsBody.whereType<Map<String, dynamic>>().toList()
             : const [];
-        _provinceSummaries = provinces;
+        _mapRegions = regions;
         _provinceError = transactionsRes.statusCode == 200
-            ? (provinces.isEmpty ? 'Belum ada data rating provinsi.' : null)
+            ? (regions.isEmpty ? 'Belum ada data rating provinsi.' : null)
             : 'Data rating provinsi tidak dapat dimuat (HTTP ${transactionsRes.statusCode}).';
-        if (!_provinceSummaries.any(
-          (item) => item.province == _selectedProvince,
-        )) {
-          _selectedProvince = _provinceSummaries.firstOrNull?.province;
+        if (!_mapRegions.any((item) => item.name == _selectedMapRegion)) {
+          _selectedMapRegion = _mapRegions.firstOrNull?.name;
         }
         _loading = false;
       });
@@ -116,6 +115,71 @@ class _EksporPageState extends State<EksporPage> {
     }
     return grouped.values.map((item) => item.build()).toList()
       ..sort((a, b) => a.province.compareTo(b.province));
+  }
+
+  List<_MapRegionSummary> _summarizeMapRegions(
+    List<_ProvinceSummary> provinces,
+  ) {
+    const regionProvinces = <String, List<String>>{
+      'Sumatra': [
+        'Aceh',
+        'Bengkulu',
+        'Jambi',
+        'Kep. Bangka Belitung',
+        'Kepulauan Bangka Belitung',
+        'Kepulauan Riau',
+        'Lampung',
+        'Riau',
+        'Sumatera Barat',
+        'Sumatera Selatan',
+        'Sumatera Utara',
+      ],
+      'Jawa': [
+        'Banten',
+        'DI Yogyakarta',
+        'DKI Jakarta',
+        'Jawa Barat',
+        'Jawa Tengah',
+        'Jawa Timur',
+      ],
+      'Bali & NTB': ['Bali', 'Nusa Tenggara Barat'],
+      'NTT': ['Nusa Tenggara Timur'],
+      'Kalimantan': [
+        'Kalimantan Barat',
+        'Kalimantan Selatan',
+        'Kalimantan Tengah',
+        'Kalimantan Timur',
+        'Kalimantan Utara',
+      ],
+      'Sulawesi': [
+        'Gorontalo',
+        'Sulawesi Barat',
+        'Sulawesi Selatan',
+        'Sulawesi Tengah',
+        'Sulawesi Tenggara',
+        'Sulawesi Utara',
+      ],
+      'Maluku Utara': ['Maluku', 'Maluku Utara'],
+      'Papua': [
+        'Papua',
+        'Papua Barat',
+        'Papua Barat Daya',
+        'Papua Pegunungan',
+        'Papua Selatan',
+        'Papua Tengah',
+      ],
+    };
+    final byProvince = {
+      for (final province in provinces) province.province: province,
+    };
+    return [
+      for (final entry in regionProvinces.entries)
+        if (entry.value.any(byProvince.containsKey))
+          _MapRegionSummary.fromProvinces(
+            name: entry.key,
+            provinces: [for (final name in entry.value) ?byProvince[name]],
+          ),
+    ];
   }
 
   Map<String, num> _dist(String key) {
@@ -221,6 +285,9 @@ class _EksporPageState extends State<EksporPage> {
     final total = _charts?['total'];
     final durasiRating = _durasiRating();
     final churnLegend = _churnLegend();
+    final selectedMapRegion = _mapRegions
+        .where((item) => item.name == _selectedMapRegion)
+        .firstOrNull;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 22, 18, 24),
@@ -448,11 +515,6 @@ class _EksporPageState extends State<EksporPage> {
                   trailing: Icon(Icons.map_outlined, color: AppColors.teal),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Klik provinsi untuk melihat detail rating.',
-                  style: TextStyle(color: AppColors.muted, fontSize: 11),
-                ),
-                const SizedBox(height: 13),
                 if (_loading)
                   const LinearProgressIndicator()
                 else if (_provinceError != null)
@@ -464,40 +526,47 @@ class _EksporPageState extends State<EksporPage> {
                     ),
                   )
                 else ...[
-                  SizedBox(
-                    height: 38,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      children: [
-                        for (final item in _provinceSummaries)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 6),
-                            child: ChoiceChip(
-                              label: Text(item.province),
-                              selected: item.province == _selectedProvince,
-                              onSelected: (_) => setState(
-                                () => _selectedProvince = item.province,
-                              ),
-                              selectedColor: AppColors.mint,
-                              labelStyle: TextStyle(
-                                color: item.province == _selectedProvince
-                                    ? AppColors.teal
-                                    : AppColors.muted,
-                                fontSize: 10,
-                              ),
-                              visualDensity: VisualDensity.compact,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  if (_selectedProvince != null)
-                    _ProvinceDetail(
-                      summary: _provinceSummaries.firstWhere(
-                        (item) => item.province == _selectedProvince,
+                  if (selectedMapRegion != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      '${selectedMapRegion.name}  •  Rating ${selectedMapRegion.averageRating?.toStringAsFixed(1) ?? '—'}  •  Ongkir rata-rata ${_formatRupiah(selectedMapRegion.averageShipping)}',
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 11,
+                        height: 1.4,
                       ),
                     ),
+                  ],
+                  const SizedBox(height: 12),
+                  _IndonesiaRatingMap(
+                    regions: _mapRegions,
+                    selectedRegion: _selectedMapRegion,
+                    onRegionSelected: (name) =>
+                        setState(() => _selectedMapRegion = name),
+                  ),
+                  const SizedBox(height: 12),
+                  const Wrap(
+                    spacing: 14,
+                    runSpacing: 8,
+                    children: [
+                      _Legend(color: Color(0xFF168277), label: 'Rating ≥ 4.3'),
+                      _Legend(
+                        color: Color(0xFFEEA344),
+                        label: 'Rating 3.1–4.2',
+                      ),
+                      _Legend(color: Color(0xFFD96A75), label: 'Rating < 3.1'),
+                    ],
+                  ),
+                  if (selectedMapRegion != null) ...[
+                    const SizedBox(height: 5),
+                    Text(
+                      '${selectedMapRegion.transactions} transaksi • Ketuk pulau untuk melihat wilayah lain.',
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 10,
+                      ),
+                    ),
+                  ],
                 ],
               ],
             ),
@@ -602,49 +671,293 @@ class _ProvinceSummaryBuilder {
   );
 }
 
-class _ProvinceDetail extends StatelessWidget {
-  const _ProvinceDetail({required this.summary});
+class _MapRegionSummary {
+  const _MapRegionSummary({
+    required this.name,
+    required this.transactions,
+    required this.averageRating,
+    required this.averageShipping,
+  });
 
-  final _ProvinceSummary summary;
-
-  String _rupiah(double? value) {
-    if (value == null) return '—';
-    final amount = value.round().toString();
-    return 'Rp${amount.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => '.')}';
+  factory _MapRegionSummary.fromProvinces({
+    required String name,
+    required List<_ProvinceSummary> provinces,
+  }) {
+    var transactions = 0;
+    var ratingTotal = 0.0;
+    var ratingTransactions = 0;
+    var shippingTotal = 0.0;
+    var shippingTransactions = 0;
+    for (final province in provinces) {
+      final count = province.transactions;
+      transactions += count;
+      if (province.averageRating case final rating?) {
+        ratingTotal += rating * count;
+        ratingTransactions += count;
+      }
+      if (province.averageShipping case final shipping?) {
+        shippingTotal += shipping * count;
+        shippingTransactions += count;
+      }
+    }
+    return _MapRegionSummary(
+      name: name,
+      transactions: transactions,
+      averageRating: ratingTransactions == 0
+          ? null
+          : ratingTotal / ratingTransactions,
+      averageShipping: shippingTransactions == 0
+          ? null
+          : shippingTotal / shippingTransactions,
+    );
   }
+
+  final String name;
+  final int transactions;
+  final double? averageRating;
+  final double? averageShipping;
+}
+
+class _IndonesiaRatingMap extends StatelessWidget {
+  const _IndonesiaRatingMap({
+    required this.regions,
+    required this.selectedRegion,
+    required this.onRegionSelected,
+  });
+
+  final List<_MapRegionSummary> regions;
+  final String? selectedRegion;
+  final ValueChanged<String> onRegionSelected;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: AppColors.cream,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.location_on_outlined, color: AppColors.teal),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  summary.province,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-                Text(
-                  '${summary.transactions} transaksi • Rating ${summary.averageRating?.toStringAsFixed(1) ?? '—'} • Ongkir rata-rata ${_rupiah(summary.averageShipping)}',
-                  style: const TextStyle(color: AppColors.muted, fontSize: 10),
-                ),
-              ],
+    return AspectRatio(
+      aspectRatio: 340 / 130,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final size = Size(constraints.maxWidth, constraints.maxHeight);
+          return GestureDetector(
+            key: const ValueKey('interactive-rating-map'),
+            behavior: HitTestBehavior.opaque,
+            onTapUp: (details) {
+              final point = Offset(
+                details.localPosition.dx * 340 / size.width,
+                details.localPosition.dy * 130 / size.height,
+              );
+              for (final shape in _mapShapes.reversed) {
+                if (_containsPoint(shape.points, point)) {
+                  onRegionSelected(shape.name);
+                  break;
+                }
+              }
+            },
+            child: CustomPaint(
+              size: size,
+              painter: _IndonesiaRatingPainter(
+                regions: regions,
+                selectedRegion: selectedRegion,
+              ),
             ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
+
+  static const _mapShapes = <_MapShape>[
+    _MapShape(
+      name: 'Sumatra',
+      points: [
+        Offset(18, 24),
+        Offset(42, 20),
+        Offset(66, 52),
+        Offset(82, 76),
+        Offset(72, 84),
+        Offset(50, 62),
+        Offset(24, 42),
+      ],
+    ),
+    _MapShape(
+      name: 'Jawa',
+      mapLabel: 'Jawa',
+      labelPosition: Offset(108, 115),
+      points: [
+        Offset(86, 92),
+        Offset(145, 94),
+        Offset(148, 104),
+        Offset(88, 103),
+      ],
+    ),
+    _MapShape(
+      name: 'Bali & NTB',
+      points: [
+        Offset(151, 101),
+        Offset(173, 103),
+        Offset(174, 108),
+        Offset(151, 106),
+      ],
+    ),
+    _MapShape(
+      name: 'NTT',
+      points: [
+        Offset(179, 105),
+        Offset(215, 111),
+        Offset(213, 116),
+        Offset(179, 111),
+      ],
+    ),
+    _MapShape(
+      name: 'Kalimantan',
+      points: [
+        Offset(127, 38),
+        Offset(162, 32),
+        Offset(177, 51),
+        Offset(169, 79),
+        Offset(146, 83),
+        Offset(131, 62),
+      ],
+    ),
+    _MapShape(
+      name: 'Sulawesi',
+      points: [
+        Offset(190, 43),
+        Offset(205, 35),
+        Offset(212, 44),
+        Offset(205, 54),
+        Offset(222, 56),
+        Offset(215, 65),
+        Offset(203, 61),
+        Offset(197, 78),
+        Offset(191, 67),
+        Offset(197, 54),
+      ],
+    ),
+    _MapShape(
+      name: 'Maluku Utara',
+      mapLabel: 'Maluku Utara',
+      labelPosition: Offset(222, 26),
+      points: [
+        Offset(224, 44),
+        Offset(230, 41),
+        Offset(233, 48),
+        Offset(229, 53),
+        Offset(223, 51),
+      ],
+    ),
+    _MapShape(
+      name: 'Papua',
+      mapLabel: 'Papua',
+      labelPosition: Offset(280, 105),
+      points: [
+        Offset(250, 64),
+        Offset(273, 58),
+        Offset(294, 62),
+        Offset(317, 68),
+        Offset(315, 83),
+        Offset(295, 88),
+        Offset(278, 82),
+        Offset(258, 85),
+      ],
+    ),
+  ];
+
+  static bool _containsPoint(List<Offset> polygon, Offset point) {
+    var inside = false;
+    for (var i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+      final a = polygon[i];
+      final b = polygon[j];
+      final crosses = (a.dy > point.dy) != (b.dy > point.dy);
+      if (crosses &&
+          point.dx < (b.dx - a.dx) * (point.dy - a.dy) / (b.dy - a.dy) + a.dx) {
+        inside = !inside;
+      }
+    }
+    return inside;
+  }
+}
+
+class _MapShape {
+  const _MapShape({
+    required this.name,
+    required this.points,
+    this.mapLabel,
+    this.labelPosition,
+  });
+
+  final String name;
+  final List<Offset> points;
+  final String? mapLabel;
+  final Offset? labelPosition;
+}
+
+class _IndonesiaRatingPainter extends CustomPainter {
+  const _IndonesiaRatingPainter({
+    required this.regions,
+    required this.selectedRegion,
+  });
+
+  final List<_MapRegionSummary> regions;
+  final String? selectedRegion;
+
+  static Color _ratingColor(double? rating) {
+    if (rating == null) return const Color(0xFFC9D2CF);
+    if (rating >= 4.3) return const Color(0xFF168277);
+    if (rating >= 3.1) return const Color(0xFFEEA344);
+    return const Color(0xFFD96A75);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 340, size.height / 130);
+    for (final shape in _IndonesiaRatingMap._mapShapes) {
+      final region = regions
+          .where((item) => item.name == shape.name)
+          .firstOrNull;
+      final path = Path()..addPolygon(shape.points, true);
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = _ratingColor(region?.averageRating)
+          ..style = PaintingStyle.fill,
+      );
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = selectedRegion == shape.name ? AppColors.teal : Colors.white
+          ..strokeWidth = selectedRegion == shape.name ? 2 : 1.2
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round,
+      );
+      if (shape.mapLabel case final label?) {
+        final rating = region?.averageRating?.toStringAsFixed(1) ?? '—';
+        final text = TextPainter(
+          text: TextSpan(
+            text: '$label $rating',
+            style: const TextStyle(
+              color: AppColors.ink,
+              fontSize: 8,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout(maxWidth: 82);
+        text.paint(canvas, shape.labelPosition!);
+      }
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _IndonesiaRatingPainter oldDelegate) =>
+      oldDelegate.regions != regions ||
+      oldDelegate.selectedRegion != selectedRegion;
+}
+
+String _formatRupiah(double? value) {
+  if (value == null) return '—';
+  final amount = value.round().toString();
+  return 'Rp${amount.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => '.')}';
 }
 
 class _SummaryStat extends StatelessWidget {
