@@ -165,7 +165,7 @@ void main() {
     await tester.tap(find.text('Lupa kata sandi?'));
     await tester.pumpAndSettle();
     expect(find.text('Kirim Kode Verifikasi'), findsOneWidget);
-    expect(find.byType(SingleChildScrollView), findsNothing);
+    expect(find.byType(SingleChildScrollView), findsOneWidget);
     expect(tester.takeException(), isNull);
     expect(find.text('Metode Pengiriman Kode'), findsNothing);
     expect(find.text('Email'), findsNothing);
@@ -181,7 +181,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Pratinjau kode verifikasi'), findsOneWidget);
     expect(find.textContaining('OTP tidak dikirim'), findsOneWidget);
-    expect(find.byType(SingleChildScrollView), findsNothing);
+    expect(find.byType(SingleChildScrollView), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.enterText(find.byType(TextFormField).first, '123');
@@ -210,6 +210,9 @@ void main() {
     expect(tester.takeException(), isNull);
 
     await tester.enterText(find.byType(TextFormField).first, '1234');
+    ScaffoldMessenger.of(tester.element(find.byType(AuthPage)))
+        .hideCurrentSnackBar();
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Simpan Kata Sandi Baru'));
     await tester.tap(
       find.widgetWithText(FilledButton, 'Simpan Kata Sandi Baru'),
@@ -249,4 +252,35 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('OTP reset form scrolls on short desktop-height screens', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1066, 363);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      const MaterialApp(home: AuthPage(initialView: 'forgot')),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextFormField).first,
+      'mitra@example.com',
+    );
+    await tester.ensureVisible(find.text('Kirim Kode OTP'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Kirim Kode OTP'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pratinjau kode verifikasi'), findsOneWidget);
+    expect(find.text('Simpan Kata Sandi Baru'), findsOneWidget);
+    expect(find.byType(SingleChildScrollView), findsOneWidget);
+    await tester.ensureVisible(find.text('Simpan Kata Sandi Baru'));
+    expect(
+      tester.getRect(find.text('Simpan Kata Sandi Baru')).bottom,
+      lessThanOrEqualTo(tester.view.physicalSize.height),
+    );
+    expect(tester.takeException(), isNull);
+  });
 }

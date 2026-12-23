@@ -217,7 +217,7 @@ class _AuthPageState extends State<AuthPage> {
                                     constraints: const BoxConstraints(
                                       maxWidth: 620,
                                     ),
-                                    child: _animatedPage(page),
+                                    child: page,
                                   ),
                                 ),
                               ),
@@ -235,8 +235,24 @@ class _AuthPageState extends State<AuthPage> {
                 ),
               ),
             );
-            if (isKeyboardOpen ||
-                (_view == 'forgot' && _forgotStep == 2 && _otpError)) {
+            if (_view == 'forgot' && (isCompact || _forgotStep == 2)) {
+              return SingleChildScrollView(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    heightFactor: 1,
+                    child: SizedBox(
+                      width: (constraints.maxWidth - (isDesktop ? 80 : 36))
+                          .clamp(0, isDesktop ? 640 : 560)
+                          .toDouble(),
+                      child: _animatedPage(page),
+                    ),
+                  ),
+                ),
+              );
+            }
+            if (isKeyboardOpen) {
               return SingleChildScrollView(child: content);
             }
             return content;
@@ -628,6 +644,7 @@ class _AuthPageState extends State<AuthPage> {
     required bool isKeyboardOpen,
   }) {
     return Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _PageHeader(
