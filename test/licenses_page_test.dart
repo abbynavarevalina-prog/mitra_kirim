@@ -13,6 +13,7 @@ void main() {
         'sample-b',
         'sample-c',
       ], 'Sample license text');
+      yield const _CenteredLicenseEntry();
     });
     tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1;
@@ -31,7 +32,26 @@ void main() {
           .crossAxisCount,
       2,
     );
+    await tester.tap(find.text('centered-sample').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Centered license heading'), findsOneWidget);
     expect(find.byKey(const ValueKey('license-detail')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
+
+class _CenteredLicenseEntry extends LicenseEntry {
+  const _CenteredLicenseEntry();
+
+  @override
+  Iterable<String> get packages => const ['centered-sample'];
+
+  @override
+  Iterable<LicenseParagraph> get paragraphs => const [
+    LicenseParagraph(
+      'Centered license heading',
+      LicenseParagraph.centeredIndent,
+    ),
+    LicenseParagraph('Indented license paragraph', 1),
+  ];
 }

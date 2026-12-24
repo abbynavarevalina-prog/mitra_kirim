@@ -397,7 +397,7 @@ class _AssistantAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     return ClipOval(
       child: Image.asset(
-        'assets/images/robots.png',
+        'assets/images/robot.png',
         width: size,
         height: size,
         fit: BoxFit.cover,

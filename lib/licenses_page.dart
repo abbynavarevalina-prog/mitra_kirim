@@ -195,11 +195,14 @@ class _LicensesPageState extends State<LicensesPage> {
           for (final paragraph in package.entries[entryIndex].paragraphs)
             Padding(
               padding: EdgeInsets.only(
-                left: paragraph.indent * 16,
+                left: paragraph.indent > 0 ? paragraph.indent * 16 : 0,
                 bottom: paragraph.indent == 0 ? 14 : 8,
               ),
               child: SelectableText(
                 paragraph.text,
+                textAlign: paragraph.indent == LicenseParagraph.centeredIndent
+                    ? TextAlign.center
+                    : TextAlign.start,
                 style: TextStyle(
                   fontSize: paragraph.indent == 0 ? 13 : 11,
                   height: 1.45,

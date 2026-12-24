@@ -30,6 +30,10 @@ void main() {
       find.text('Usaha tumbuh, pengiriman tetap terkendali.'),
       findsOneWidget,
     );
+    expect(
+      find.byKey(const ValueKey('auth-brand-package-image')),
+      findsOneWidget,
+    );
     expect(find.byType(SingleChildScrollView), findsNothing);
     expect(tester.takeException(), isNull);
 
@@ -107,6 +111,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Buat Akun Mitra'), findsOneWidget);
     expect(tester.getTopLeft(find.text('Buat Akun Mitra')).dy, greaterThan(60));
+    expect(
+      find.byKey(const ValueKey('auth-brand-package-image')),
+      findsOneWidget,
+    );
     expect(find.byType(SingleChildScrollView), findsNothing);
     expect(tester.takeException(), isNull);
 

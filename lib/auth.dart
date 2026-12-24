@@ -951,36 +951,21 @@ class _DesktopAuthBrandPanel extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
+                    const Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const BrandLogo(
-                          size: 44,
-                          fallbackIcon: Icons.local_shipping_rounded,
-                          fallbackColor: AppColors.teal,
-                          backgroundColor: Colors.white,
-                          borderRadius: BorderRadius.all(Radius.circular(14)),
+                        Text(
+                          'Mitra Kirim',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                        const SizedBox(width: 12),
-                        const Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Mitra Kirim',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 17,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            SizedBox(height: 2),
-                            Text(
-                              'Teman tumbuh UMKM Indonesia',
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ],
+                        SizedBox(height: 2),
+                        Text(
+                          'Teman tumbuh UMKM Indonesia',
+                          style: TextStyle(color: Colors.white70, fontSize: 11),
                         ),
                       ],
                     ),
@@ -1041,10 +1026,19 @@ class _DesktopAuthBrandPanel extends StatelessWidget {
                               color: Colors.white.withValues(alpha: .17),
                             ),
                           ),
-                          child: Icon(
-                            Icons.inventory_2_rounded,
-                            color: Colors.white,
-                            size: isCompact ? 48 : 62,
+                          child: Container(
+                            width: isCompact ? 70 : 88,
+                            height: isCompact ? 70 : 88,
+                            padding: const EdgeInsets.all(7),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Image.asset(
+                              BrandLogo.assetPath,
+                              key: const ValueKey('auth-brand-package-image'),
+                              fit: BoxFit.contain,
+                            ),
                           ),
                         ),
                       ],
