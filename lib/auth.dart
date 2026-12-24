@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import 'api_service.dart';
 import 'app_theme.dart';
@@ -1203,10 +1202,11 @@ class _BrandBanner extends StatelessWidget {
             child: assetPath != null
                 ? Padding(
                     padding: const EdgeInsets.all(11),
-                    child: SvgPicture.asset(
+                    child: Image.asset(
                       assetPath!,
                       fit: BoxFit.contain,
-                      semanticsLabel: 'Ilustrasi keamanan akun',
+                      semanticLabel: 'Ilustrasi keamanan akun',
+                      key: const ValueKey('otp-security-image'),
                     ),
                   )
                 : BrandLogo(

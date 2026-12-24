@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:http/http.dart' as http;
 
 import 'api_service.dart';
@@ -397,12 +396,12 @@ class _AssistantAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipOval(
-      child: SvgPicture.asset(
-        'assets/images/asisten_ai.svg',
+      child: Image.asset(
+        'assets/images/robots.png',
         width: size,
         height: size,
         fit: BoxFit.cover,
-        semanticsLabel: 'Avatar Asisten Mitra Kirim',
+        semanticLabel: 'Avatar Asisten Mitra Kirim',
       ),
     );
   }

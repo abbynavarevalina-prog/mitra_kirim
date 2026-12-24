@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:mitra_kirim/asisten.dart';
 
 void main() {
@@ -22,7 +21,7 @@ void main() {
         find.text('Aktif • Berbasis 5.000 data transaksi UMKM'),
         findsOneWidget,
       );
-      expect(find.byType(SvgPicture), findsNWidgets(2));
+      expect(find.byType(Image), findsNWidgets(2));
       expect(find.text('Kurir terbaik ke Papua?'), findsOneWidget);
       expect(
         find.byKey(const ValueKey('assistant-quick-prompts')),
