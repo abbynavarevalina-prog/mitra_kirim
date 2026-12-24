@@ -225,7 +225,12 @@ class MerchantData {
       if (identifier.contains('@')) 'email': identifier.trim(),
       ...?serverProfile,
     };
-    final resolvedProfile = MerchantProfile.fromJson(profileData);
+    final resolvedProfile = MerchantProfile.fromJson(profileData).copyWith(
+      photoBase64: localProfile.photoBase64,
+      avatarKey: localProfile.avatarKey,
+      photoSize: localProfile.photoSize,
+      photoScale: localProfile.photoScale,
+    );
     _activeAccount = account;
     await preferences.setString(_activeAccountKey, account);
     await preferences.setString(

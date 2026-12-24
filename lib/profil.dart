@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'api_service.dart';
 import 'app_theme.dart';
 import 'dataset_service.dart';
+import 'licenses_page.dart';
 import 'merchant_data.dart';
 
 class ProfilPage extends StatefulWidget {
@@ -18,6 +19,7 @@ class ProfilPage extends StatefulWidget {
 class _ProfilPageState extends State<ProfilPage> {
   bool _churnNotifications = true;
   bool _highRiskMode = false;
+  bool _showAllSimulations = false;
   late Future<DatasetSummary> _summaryFuture;
 
   @override
@@ -208,10 +210,13 @@ class _ProfilPageState extends State<ProfilPage> {
                         height: 1.5,
                       ),
                     )
-                  else
+                  else ...[
                     for (
                       var index = 0;
-                      index < simulations.length;
+                      index <
+                          (_showAllSimulations
+                              ? simulations.length
+                              : simulations.length.clamp(0, 5));
                       index++
                     ) ...[
                       if (index > 0) const SizedBox(height: 8),
@@ -221,6 +226,28 @@ class _ProfilPageState extends State<ProfilPage> {
                             _showSimulation(context, simulations[index]),
                       ),
                     ],
+                    if (simulations.length > 5) ...[
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.center,
+                        child: TextButton.icon(
+                          onPressed: () => setState(
+                            () => _showAllSimulations = !_showAllSimulations,
+                          ),
+                          icon: Icon(
+                            _showAllSimulations
+                                ? Icons.expand_less
+                                : Icons.expand_more,
+                          ),
+                          label: Text(
+                            _showAllSimulations
+                                ? 'Tampilkan lebih sedikit'
+                                : 'Tampilkan semua riwayat (${simulations.length})',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ],
               ),
             ),
@@ -284,15 +311,110 @@ class _ProfilPageState extends State<ProfilPage> {
           ),
           const SizedBox(height: 13),
           OutlinedButton.icon(
-            onPressed: () => showAboutDialog(
+            onPressed: () => showDialog<void>(
               context: context,
-              applicationName: 'Mitra Kirim',
-              applicationVersion: '1.0.0',
-              children: const [
-                Text(
-                  'Pendamping pengiriman dan pengelolaan ongkir untuk UMKM Indonesia.',
+              builder: (dialogContext) => AlertDialog(
+                title: const Text('Mitra Kirim'),
+                content: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: 460,
+                    maxHeight: MediaQuery.sizeOf(context).height * .62,
+                  ),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Versi 1.0.0',
+                          style: TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'Mitra Kirim adalah aplikasi web pendamping UMKM '
+                          'untuk membantu merencanakan pengiriman, memahami '
+                          'biaya, dan memantau performa toko.',
+                          style: TextStyle(fontSize: 13, height: 1.45),
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Fitur utama',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
+                          ),
+                        ),
+                        const SizedBox(height: 7),
+                        const _AboutFeature(
+                          icon: Icons.local_shipping_outlined,
+                          title: 'Cek kurir dan ongkir',
+                          description:
+                              'Bandingkan pilihan layanan kurir berdasarkan '
+                              'rute dan informasi pengiriman yang tersedia.',
+                        ),
+                        const _AboutFeature(
+                          icon: Icons.calculate_outlined,
+                          title: 'Kalkulator pengiriman',
+                          description:
+                              'Simulasikan biaya, nilai barang, subsidi ongkir, '
+                              'dan indikator risiko sebelum menentukan strategi.',
+                        ),
+                        const _AboutFeature(
+                          icon: Icons.bar_chart_outlined,
+                          title: 'Eksplorasi data',
+                          description:
+                              'Lihat ringkasan transaksi, rating wilayah, '
+                              'pola pengiriman, dan ulasan pelanggan.',
+                        ),
+                        const _AboutFeature(
+                          icon: Icons.auto_awesome_outlined,
+                          title: 'Asisten Mitra Kirim',
+                          description:
+                              'Ajukan pertanyaan seputar ongkir, kurir, dan '
+                              'pengembangan usaha melalui chat.',
+                        ),
+                        const _AboutFeature(
+                          icon: Icons.history_outlined,
+                          title: 'Profil dan riwayat',
+                          description:
+                              'Kelola informasi toko serta buka kembali '
+                              'simulasi pengiriman yang tersimpan.',
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'Data dan saran mengikuti informasi yang tersedia '
+                          'saat layanan terhubung. Ongkir akhir dapat berbeda '
+                          'sesuai layanan kurir dan kondisi pengiriman.',
+                          style: TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 11,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ],
+                actions: [
+                  TextButton(
+                    onPressed: () {
+                      Navigator.pop(dialogContext);
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const LicensesPage(),
+                        ),
+                      );
+                    },
+                    child: const Text('Lihat lisensi'),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialogContext),
+                    child: const Text('Tutup'),
+                  ),
+                ],
+              ),
             ),
             icon: const Icon(Icons.info_outline),
             label: const Text('Tentang Mitra Kirim'),
@@ -541,6 +663,63 @@ class _ProfilPageState extends State<ProfilPage> {
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AboutFeature extends StatelessWidget {
+  const _AboutFeature({
+    required this.icon,
+    required this.title,
+    required this.description,
+  });
+
+  final IconData icon;
+  final String title;
+  final String description;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: AppColors.mint,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: AppColors.teal, size: 18),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  description,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    height: 1.35,
+                    color: AppColors.muted,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

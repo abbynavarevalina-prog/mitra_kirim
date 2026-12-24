@@ -7,6 +7,35 @@ import 'package:mitra_kirim/profil.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test(
+    'profile photo and display settings persist across logout and login',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      await MerchantData.init();
+      await MerchantData.activateAccount('budi@example.com');
+      await MerchantData.updateProfile(
+        MerchantData.profile.value.copyWith(
+          photoBase64: 'local-photo-data',
+          avatarKey: 'green',
+          photoSize: 72,
+          photoScale: 1.2,
+        ),
+      );
+
+      await MerchantData.deactivateAccount();
+      await MerchantData.activateAccount(
+        'budi@example.com',
+        serverProfile: {'nama_toko': 'Kopi Senja', 'foto_toko': ''},
+      );
+
+      expect(MerchantData.profile.value.photoBase64, 'local-photo-data');
+      expect(MerchantData.profile.value.avatarKey, 'green');
+      expect(MerchantData.profile.value.photoSize, 72);
+      expect(MerchantData.profile.value.photoScale, 1.2);
+      expect(MerchantData.profile.value.shopName, 'Kopi Senja');
+    },
+  );
+
   testWidgets('profile shows owner details and saved simulation details', (
     tester,
   ) async {
@@ -49,6 +78,80 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Hitung Ongkir & Risiko'), findsOneWidget);
     expect(find.textContaining('J&T Express'), findsOneWidget);
+  });
+
+  testWidgets('about dialog explains the main Mitra Kirim features', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    await MerchantData.init();
+    await MerchantData.activateAccount('budi@example.com');
+
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: ProfilPage())),
+    );
+    await tester.pumpAndSettle();
+    final aboutButton = find.text('Tentang Mitra Kirim');
+    await tester.dragUntilVisible(
+      aboutButton,
+      find.byType(Scrollable).first,
+      const Offset(0, -350),
+    );
+    await tester.tap(aboutButton);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Fitur utama'), findsOneWidget);
+    expect(find.text('Cek kurir dan ongkir'), findsOneWidget);
+    expect(find.text('Kalkulator pengiriman'), findsOneWidget);
+    expect(find.text('Eksplorasi data'), findsOneWidget);
+    expect(find.text('Asisten Mitra Kirim'), findsOneWidget);
+    expect(find.text('Profil dan riwayat'), findsOneWidget);
+  });
+
+  testWidgets('profile initially shows five simulations with show-all action', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    SharedPreferences.setMockInitialValues({});
+    await MerchantData.init();
+    await MerchantData.activateAccount('budi@example.com');
+    for (var index = 1; index <= 6; index++) {
+      await MerchantData.addSimulation(
+        SavedSimulation(
+          id: 'simulation-$index',
+          title: 'Simulasi $index',
+          category: 'Kopi',
+          origin: 'Asal $index',
+          destination: 'Tujuan $index',
+          courier: 'Kurir',
+          price: 10000,
+          duration: '1 hari',
+          detail: 'Detail $index',
+          createdAt: DateTime(2026, 12, index),
+        ),
+      );
+    }
+
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: ProfilPage())),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Asal 6 → Tujuan 6'), findsOneWidget);
+    expect(find.text('Asal 1 → Tujuan 1'), findsNothing);
+    final showAll = find.text('Tampilkan semua riwayat (6)');
+    await tester.tap(showAll);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Asal 1 → Tujuan 1'), findsOneWidget);
+    expect(find.text('Tampilkan lebih sedikit'), findsOneWidget);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
   });
 
   testWidgets('logout clears the saved token and opens the login page', (

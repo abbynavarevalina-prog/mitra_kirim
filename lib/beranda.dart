@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
+import 'brand_logo.dart';
 import 'dataset_service.dart';
 import 'kurir.dart';
 import 'merchant_data.dart';
@@ -84,9 +85,12 @@ class _BerandaPageState extends State<BerandaPage> {
         children: [
           Row(
             children: [
-              const CircleAvatar(
+              const BrandLogo(
+                size: 40,
+                fallbackIcon: Icons.storefront,
+                fallbackColor: AppColors.teal,
                 backgroundColor: AppColors.mint,
-                child: Icon(Icons.storefront, color: AppColors.teal),
+                shape: BoxShape.circle,
               ),
               const SizedBox(width: 11),
               Expanded(
@@ -171,18 +175,12 @@ class _BerandaPageState extends State<BerandaPage> {
                     ],
                   ),
                 ),
-                Container(
-                  width: 58,
-                  height: 58,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: .14),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.inventory_2_outlined,
-                    color: Colors.white,
-                    size: 29,
-                  ),
+                BrandLogo(
+                  size: 58,
+                  fallbackIcon: Icons.inventory_2_outlined,
+                  fallbackColor: Colors.white,
+                  backgroundColor: Colors.white.withValues(alpha: .14),
+                  shape: BoxShape.circle,
                 ),
               ],
             ),

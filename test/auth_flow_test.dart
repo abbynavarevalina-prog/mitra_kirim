@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:mitra_kirim/auth.dart';
 import 'package:mitra_kirim/main.dart';
 
@@ -147,7 +148,7 @@ void main() {
   testWidgets('forgot password route shows the OTP preview flow', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(390, 640);
+    tester.view.physicalSize = const Size(390, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -165,7 +166,8 @@ void main() {
     await tester.tap(find.text('Lupa kata sandi?'));
     await tester.pumpAndSettle();
     expect(find.text('Kirim Kode Verifikasi'), findsOneWidget);
-    expect(find.byType(SingleChildScrollView), findsOneWidget);
+    expect(find.byType(SvgPicture), findsOneWidget);
+    expect(find.byType(SingleChildScrollView), findsNothing);
     expect(tester.takeException(), isNull);
     expect(find.text('Metode Pengiriman Kode'), findsNothing);
     expect(find.text('Email'), findsNothing);

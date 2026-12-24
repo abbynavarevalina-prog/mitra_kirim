@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import 'api_service.dart';
 import 'app_theme.dart';
+import 'brand_logo.dart';
 import 'dataset_catalog.dart';
 import 'merchant_data.dart';
 
@@ -658,6 +660,7 @@ class _AuthPageState extends State<AuthPage> {
             subtitle: 'Kami bantu pulihkan akses toko UMKM Anda dengan aman.',
             compact: true,
             badge: 'Keamanan Akun',
+            assetPath: 'assets/images/otp.png',
           ),
           const SizedBox(height: 16),
         ],
@@ -951,18 +954,12 @@ class _DesktopAuthBrandPanel extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Icon(
-                            Icons.local_shipping_rounded,
-                            color: AppColors.teal,
-                            size: 25,
-                          ),
+                        const BrandLogo(
+                          size: 44,
+                          fallbackIcon: Icons.local_shipping_rounded,
+                          fallbackColor: AppColors.teal,
+                          backgroundColor: Colors.white,
+                          borderRadius: BorderRadius.all(Radius.circular(14)),
                         ),
                         const SizedBox(width: 12),
                         const Column(
@@ -1126,11 +1123,13 @@ class _BrandBanner extends StatelessWidget {
     required this.subtitle,
     required this.compact,
     this.badge = 'Pendamping UMKM',
+    this.assetPath,
   });
 
   final String subtitle;
   final bool compact;
   final String badge;
+  final String? assetPath;
 
   @override
   Widget build(BuildContext context) {
@@ -1201,11 +1200,24 @@ class _BrandBanner extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white.withValues(alpha: .25)),
             ),
-            child: Icon(
-              compact ? Icons.storefront_rounded : Icons.local_shipping_rounded,
-              color: Colors.white,
-              size: compact ? 28 : 34,
-            ),
+            child: assetPath != null
+                ? Padding(
+                    padding: const EdgeInsets.all(11),
+                    child: SvgPicture.asset(
+                      assetPath!,
+                      fit: BoxFit.contain,
+                      semanticsLabel: 'Ilustrasi keamanan akun',
+                    ),
+                  )
+                : BrandLogo(
+                    size: compact ? 54 : 68,
+                    fallbackIcon: compact
+                        ? Icons.storefront_rounded
+                        : Icons.local_shipping_rounded,
+                    fallbackColor: Colors.white,
+                    backgroundColor: Colors.transparent,
+                    shape: BoxShape.circle,
+                  ),
           ),
         ],
       ),

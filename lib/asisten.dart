@@ -1,10 +1,25 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:http/http.dart' as http;
 
 import 'api_service.dart';
 import 'app_theme.dart';
+
+const _quickPrompts = [
+  'Kurir terbaik ke Papua?',
+  'Kenapa churn tinggi?',
+  'Strategi subsidi ongkir 3T',
+  'Kurir termurah untuk rute saya?',
+  'Bagaimana cara menghitung ongkir?',
+  'Cara mengurangi risiko paket terlambat?',
+  'Tips menurunkan pelanggan churn?',
+  'Strategi promo untuk pelanggan baru?',
+  'Bagaimana meningkatkan rating toko?',
+  'Tips kemasan aman untuk produk?',
+];
 
 class AsistenPage extends StatefulWidget {
   const AsistenPage({super.key});
@@ -88,45 +103,9 @@ class _AsistenPageState extends State<AsistenPage> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 20, 18, 12),
-          child: Row(
-            children: [
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Asisten Mitra Kirim',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    Text(
-                      'Teman konsultasi bisnis UMKM',
-                      style: TextStyle(color: AppColors.muted, fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                decoration: BoxDecoration(
-                  color: AppColors.mint,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Text(
-                  'AI Pintar',
-                  style: TextStyle(
-                    color: AppColors.teal,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(14, 14, 14, 8),
+          child: _AssistantHeader(),
         ),
         Expanded(
           child: ListView.builder(
@@ -139,44 +118,75 @@ class _AsistenPageState extends State<AsistenPage> {
                   alignment: Alignment.centerLeft,
                   child: Padding(
                     padding: EdgeInsets.only(bottom: 10),
-                    child: _TypingBubble(),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.only(right: 7),
+                          child: _AssistantAvatar(size: 30),
+                        ),
+                        _TypingBubble(),
+                      ],
+                    ),
                   ),
                 );
               }
               final message = _messages[index];
+              final bubble = Container(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * .78,
+                ),
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(13),
+                decoration: BoxDecoration(
+                  color: message.fromUser ? AppColors.teal : Colors.white,
+                  borderRadius: BorderRadius.circular(18).copyWith(
+                    bottomRight: message.fromUser
+                        ? const Radius.circular(5)
+                        : null,
+                    bottomLeft: message.fromUser
+                        ? null
+                        : const Radius.circular(5),
+                  ),
+                  border: message.fromUser
+                      ? null
+                      : Border.all(color: AppColors.line),
+                  boxShadow: message.fromUser
+                      ? null
+                      : [
+                          BoxShadow(
+                            color: AppColors.ink.withValues(alpha: .035),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                ),
+                child: Text(
+                  message.text,
+                  style: TextStyle(
+                    color: message.fromUser ? Colors.white : AppColors.ink,
+                    fontSize: 13,
+                    height: 1.45,
+                  ),
+                ),
+              );
               return Align(
                 alignment: message.fromUser
                     ? Alignment.centerRight
                     : Alignment.centerLeft,
-                child: Container(
-                  constraints: BoxConstraints(
-                    maxWidth: MediaQuery.sizeOf(context).width * .82,
-                  ),
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(13),
-                  decoration: BoxDecoration(
-                    color: message.fromUser ? AppColors.teal : Colors.white,
-                    borderRadius: BorderRadius.circular(18).copyWith(
-                      bottomRight: message.fromUser
-                          ? const Radius.circular(5)
-                          : null,
-                      bottomLeft: message.fromUser
-                          ? null
-                          : const Radius.circular(5),
-                    ),
-                    border: message.fromUser
-                        ? null
-                        : Border.all(color: AppColors.line),
-                  ),
-                  child: Text(
-                    message.text,
-                    style: TextStyle(
-                      color: message.fromUser ? Colors.white : AppColors.ink,
-                      fontSize: 13,
-                      height: 1.45,
-                    ),
-                  ),
-                ),
+                child: message.fromUser
+                    ? bubble
+                    : Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          const Padding(
+                            padding: EdgeInsets.only(bottom: 10, right: 7),
+                            child: _AssistantAvatar(size: 30),
+                          ),
+                          Flexible(child: bubble),
+                        ],
+                      ),
               );
             },
           ),
@@ -184,14 +194,11 @@ class _AsistenPageState extends State<AsistenPage> {
         SizedBox(
           height: 42,
           child: ListView(
+            key: const ValueKey('assistant-quick-prompts'),
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 14),
             children: [
-              for (final prompt in [
-                'Kurir terbaik ke Papua?',
-                'Kenapa churn tinggi?',
-                'Strategi subsidi ongkir 3T',
-              ])
+              for (final prompt in _quickPrompts)
                 Padding(
                   padding: const EdgeInsets.only(right: 7),
                   child: ActionChip(
@@ -237,6 +244,166 @@ class _AsistenPageState extends State<AsistenPage> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _AssistantHeader extends StatefulWidget {
+  const _AssistantHeader();
+
+  @override
+  State<_AssistantHeader> createState() => _AssistantHeaderState();
+}
+
+class _AssistantHeaderState extends State<_AssistantHeader>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _animation;
+
+  @override
+  void initState() {
+    super.initState();
+    _animation = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2200),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _animation.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: const LinearGradient(
+          colors: [Color(0xFFFFF1F0), Color(0xFFFFFCF6)],
+        ),
+        border: Border.all(color: const Color(0xFFF0DDD7)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.ink.withValues(alpha: .045),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          AnimatedBuilder(
+            animation: _animation,
+            builder: (context, child) {
+              final wave = math.sin(_animation.value * math.pi * 2);
+              return Transform.translate(
+                offset: Offset(0, wave * 2.2),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 68,
+                      height: 68,
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 2),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.teal.withValues(
+                              alpha: .10 + ((wave + 1) * .04),
+                            ),
+                            blurRadius: 10 + ((wave + 1) * 2),
+                          ),
+                        ],
+                      ),
+                      child: const _AssistantAvatar(size: 58),
+                    ),
+                    Positioned(
+                      right: 0,
+                      bottom: 1,
+                      child: Container(
+                        width: 15,
+                        height: 15,
+                        decoration: BoxDecoration(
+                          color: AppColors.teal,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 2),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+          const SizedBox(width: 13),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Asisten Mitra Kirim',
+                  style: TextStyle(
+                    color: AppColors.ink,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  'Aktif • Berbasis 5.000 data transaksi UMKM',
+                  style: TextStyle(
+                    color: AppColors.teal,
+                    fontSize: 11,
+                    height: 1.35,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: .85),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: const Color(0xFFF0DDD7)),
+            ),
+            child: const Text(
+              'AI Pintar',
+              style: TextStyle(
+                color: AppColors.darkTeal,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AssistantAvatar extends StatelessWidget {
+  const _AssistantAvatar({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipOval(
+      child: SvgPicture.asset(
+        'assets/images/asisten_ai.svg',
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        semanticsLabel: 'Avatar Asisten Mitra Kirim',
+      ),
     );
   }
 }
