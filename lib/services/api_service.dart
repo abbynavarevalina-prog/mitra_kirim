@@ -156,6 +156,10 @@ class ApiService {
         '/api/routes/stats',
         query: {'asal': asal, 'tujuan': tujuan},
       );
+  static Future<http.Response> predictChurn(Map<String, dynamic> fitur) =>
+      _send('POST', '/api/predict/churn', body: fitur);
+  static Future<http.Response> predictNetto(Map<String, dynamic> fitur) =>
+      _send('POST', '/api/predict/netto', body: fitur);
   static Future<http.Response> chat(String pertanyaan) =>
       _send('POST', '/api/chat', body: {'pertanyaan': pertanyaan});
 }

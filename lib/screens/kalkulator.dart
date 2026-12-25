@@ -36,6 +36,10 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
   Map<String, dynamic>? _routeStats;
   List<_CourierStat> _courierStats = const [];
   Map<String, num> _riskDistribution = const {};
+  // Hasil model ML (predict endpoint) — churn & estimasi nilai transaksi
+  bool _loadingPredict = false;
+  Map<String, dynamic>? _churnPredict;
+  int? _nettoPredict;
 
   static const _csvSamples = [
     _CsvSample(
@@ -208,6 +212,8 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
       _routeStats = null;
       _courierStats = const [];
       _riskDistribution = const {};
+      _churnPredict = null;
+      _nettoPredict = null;
     });
     _loadDestinations(origin);
   }
@@ -247,8 +253,11 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
       _routeStats = null;
       _courierStats = const [];
       _riskDistribution = const {};
+      _churnPredict = null;
+      _nettoPredict = null;
     });
     await _loadRouteData(origin, destination);
+    await _loadPrediction(origin, destination);
 
     final record = SavedSimulation(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
@@ -383,6 +392,66 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
     }
   }
 
+  /// Panggil endpoint /api/predict/* dengan fitur transaksi yang dirakit
+  /// dari form + hasil rute. Field yang tidak ada di form diisi nilai
+  /// wajar agar model tetap bisa memprediksi.
+  Future<void> _loadPrediction(String origin, String destination) async {
+    final itemValue = int.tryParse(_valueController.text.trim()) ?? 0;
+    final ongkir = _estimasiOngkir ?? 0;
+    final payload = <String, dynamic>{
+      'kategori_produk': _category,
+      'platform_ecommerce': 'Shopee Indonesia',
+      'provinsi_penjual': origin,
+      'provinsi_pembeli': destination,
+      'nilai_transaksi_bruto_idr': itemValue,
+      'nilai_transaksi_netto_idr': itemValue,
+      'diskon_voucher_platform_idr': 0,
+      'ongkos_kirim_riil_idr': ongkir,
+      'subsidi_gratis_ongkir_idr': _subsidy.round(),
+      'metode_pembayaran': 'ShopeePay / GoPay / OVO / DANA',
+      'layanan_ekspedisi': _selectedCourier.isNotEmpty
+          ? _selectedCourier
+          : (_routeStats?['kurir_terbaik']?.toString() ?? 'JNE'),
+      'durasi_pengiriman_hari': _routeStats?['estimasi_durasi_hari'] ?? 4,
+      'status_keterlambatan_pengiriman': 'Tepat Waktu',
+      'rating_produk': 4,
+      'status_repeat_order': 'Tidak',
+      'usia_pembeli': 30,
+      'gender_pembeli': 'Perempuan',
+      'timestamp_transaksi': DateTime.now().toIso8601String(),
+      'indeks_sensitivitas_ongkir': itemValue > 0
+          ? (ongkir / itemValue).clamp(0.0, 1.0)
+          : 0.0,
+    };
+
+    setState(() => _loadingPredict = true);
+    try {
+      final churnRes = await ApiService.predictChurn(payload);
+      final nettoRes = await ApiService.predictNetto(payload);
+      if (!mounted) return;
+
+      Map<String, dynamic>? churn;
+      if (churnRes.statusCode == 200) {
+        final body = jsonDecode(churnRes.body);
+        if (body is Map<String, dynamic>) churn = body;
+      }
+      int? netto;
+      if (nettoRes.statusCode == 200) {
+        final body = jsonDecode(nettoRes.body);
+        final value = body is Map ? body['prediksi_nilai_transaksi'] : null;
+        if (value is num) netto = value.round();
+      }
+      setState(() {
+        _churnPredict = churn;
+        _nettoPredict = netto;
+        _loadingPredict = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loadingPredict = false);
+    }
+  }
+
   int _priceFor(int courierIndex) {
     final routeMultiplier = _origin == _destination ? 1 : 1.65;
     return ((12000 + courierIndex * 1800) * _weight * routeMultiplier).round();
@@ -405,6 +474,12 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
     final destValue = destOptions.contains(_destination)
         ? _destination
         : destOptions.first;
+    final churnPrediksi = _churnPredict?['prediksi']?.toString() ?? '-';
+    final churnPredColor = switch (churnPrediksi) {
+      'Kritis' => p.red,
+      'Tinggi' || 'Sedang' => p.orange,
+      _ => p.teal,
+    };
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 22, 18, 24),
       children: [
@@ -731,6 +806,99 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
                     ],
                   ),
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 15),
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SectionTitle(
+                  'Prediksi Model AI',
+                  trailing: _StatusPill(
+                    label: 'Random Forest',
+                    color: p.teal,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Hasil model machine learning terlatih — bukan statistik rute.',
+                  style: TextStyle(color: p.muted, fontSize: 11),
+                ),
+                const SizedBox(height: 10),
+                if (_loadingPredict)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (_churnPredict == null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      'Prediksi tidak tersedia. Periksa koneksi backend & login.',
+                      style: TextStyle(color: p.muted, fontSize: 11),
+                    ),
+                  )
+                else ...[
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Risiko churn (prediksi)',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: AppColors.muted,
+                        ),
+                      ),
+                      _StatusPill(label: churnPrediksi, color: churnPredColor),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  for (final level in const [
+                    'Kritis',
+                    'Tinggi',
+                    'Sedang',
+                    'Rendah',
+                  ])
+                    if ((_churnPredict?['probabilitas']
+                                as Map?)?[level] is num)
+                      _RiskProbabilityBar(
+                        label: level,
+                        percent: ((_churnPredict?['probabilitas']
+                                    as Map)[level] as num)
+                                .toDouble() *
+                            100,
+                        color: switch (level) {
+                          'Kritis' => p.red,
+                          'Tinggi' => const Color(0xFFC87D87),
+                          'Sedang' => p.orange,
+                          _ => p.teal,
+                        },
+                      ),
+                  if (_nettoPredict != null) ...[
+                    const SizedBox(height: 10),
+                    const Divider(height: 1),
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Estimasi nilai transaksi',
+                          style: TextStyle(color: p.muted, fontSize: 11),
+                        ),
+                        Text(
+                          _rupiah(_nettoPredict!),
+                          style: TextStyle(
+                            color: p.teal,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
               ],
             ),
           ),
