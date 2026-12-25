@@ -393,6 +393,7 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     // Pastikan nilai dropdown selalu ada di daftar opsinya (DropdownButton
     // melempar error kalau value tidak ada di items).
     final originValue = _originOptions.contains(_origin)
@@ -470,9 +471,13 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
                     _category = item;
                     _calculated = false;
                   }),
-                  selectedColor: AppColors.mint,
+                  backgroundColor: p.surface,
+                  selectedColor: p.mint,
+                  side: BorderSide(
+                    color: item == _category ? p.teal : p.line,
+                  ),
                   labelStyle: TextStyle(
-                    color: item == _category ? AppColors.teal : AppColors.muted,
+                    color: item == _category ? p.teal : p.muted,
                     fontSize: 11,
                   ),
                 ),
@@ -484,13 +489,16 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
-                    Icon(Icons.route_outlined, color: AppColors.teal, size: 19),
-                    SizedBox(width: 8),
+                    Icon(Icons.route_outlined, color: p.teal, size: 19),
+                    const SizedBox(width: 8),
                     Text(
                       'Detail Pengiriman',
-                      style: TextStyle(fontWeight: FontWeight.w800),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: p.ink,
+                      ),
                     ),
                   ],
                 ),
@@ -513,11 +521,11 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
                         },
                       ),
                     ),
-                    const Padding(
-                      padding: EdgeInsets.only(top: 18, left: 7, right: 7),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 18, left: 7, right: 7),
                       child: Icon(
                         Icons.arrow_forward,
-                        color: AppColors.teal,
+                        color: p.teal,
                         size: 18,
                       ),
                     ),
@@ -652,16 +660,16 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Rasio ongkir / nilai barang',
-                      style: TextStyle(fontSize: 11, color: AppColors.muted),
+                      style: TextStyle(fontSize: 11, color: p.muted),
                     ),
                     Text(
                       _shippingRatio,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.ink,
+                        color: p.ink,
                       ),
                     ),
                   ],
@@ -669,18 +677,18 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
                 const SizedBox(height: 14),
                 const Divider(height: 1),
                 const SizedBox(height: 12),
-                const SectionTitle(
+                SectionTitle(
                   'Probabilitas Risiko Rute',
                   trailing: Icon(
                     Icons.analytics_outlined,
-                    color: AppColors.teal,
+                    color: p.teal,
                   ),
                 ),
                 const SizedBox(height: 8),
                 if (_riskPercentages.isEmpty)
-                  const Text(
+                  Text(
                     'Klasifikasi probabilitas belum tersedia dari data rute.',
-                    style: TextStyle(fontSize: 11, color: AppColors.muted),
+                    style: TextStyle(fontSize: 11, color: p.muted),
                   )
                 else
                   for (final entry in _riskPercentages.entries)
@@ -688,34 +696,35 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
                       label: entry.key,
                       percent: entry.value,
                       color: switch (entry.key) {
-                        'Kritis' => AppColors.red,
+                        'Kritis' => p.red,
                         'Tinggi' => const Color(0xFFC87D87),
-                        'Sedang' => AppColors.orange,
-                        _ => AppColors.teal,
+                        'Sedang' => p.orange,
+                        _ => p.teal,
                       },
                     ),
                 const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppColors.cream,
+                    color: p.surfaceSubtle,
                     borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: p.line),
                   ),
-                  child: const Row(
+                  child: Row(
                     children: [
                       Icon(
                         Icons.info_outline,
-                        color: AppColors.orange,
+                        color: p.orange,
                         size: 18,
                       ),
-                      SizedBox(width: 8),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Tarif merupakan estimasi. Harga akhir dapat berubah mengikuti kebijakan kurir.',
                           style: TextStyle(
                             fontSize: 11,
                             height: 1.4,
-                            color: AppColors.muted,
+                            color: p.muted,
                           ),
                         ),
                       ),
@@ -737,11 +746,11 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
                     child: Center(child: CircularProgressIndicator()),
                   )
                 else if (_courierStats.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Text(
                       'Tidak ada data kurir untuk rute ini.',
-                      style: TextStyle(color: AppColors.muted, fontSize: 11),
+                      style: TextStyle(color: p.muted, fontSize: 11),
                     ),
                   )
                 else
@@ -768,14 +777,14 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SectionTitle(
+                SectionTitle(
                   'Simulasi What-If',
-                  trailing: Icon(Icons.tune, color: AppColors.teal, size: 19),
+                  trailing: Icon(Icons.tune, color: p.teal, size: 19),
                 ),
                 const SizedBox(height: 5),
-                const Text(
+                Text(
                   'Geser untuk melihat dampak subsidi terhadap margin.',
-                  style: TextStyle(color: AppColors.muted, fontSize: 12),
+                  style: TextStyle(color: p.muted, fontSize: 12),
                 ),
                 Slider(
                   value: _subsidy,
@@ -784,26 +793,26 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
                   divisions: 10,
                   label: _rupiah(_subsidy.round()),
                   onChanged: (value) => setState(() => _subsidy = value),
-                  activeColor: AppColors.teal,
+                  activeColor: p.teal,
                 ),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Rp0',
-                      style: TextStyle(color: AppColors.muted, fontSize: 10),
+                      style: TextStyle(color: p.muted, fontSize: 10),
                     ),
                     Text(
                       'Subsidi ongkir   ${_rupiah(_subsidy.round())}',
-                      style: const TextStyle(
-                        color: AppColors.teal,
+                      style: TextStyle(
+                        color: p.teal,
                         fontWeight: FontWeight.w700,
                         fontSize: 11,
                       ),
                     ),
-                    const Text(
+                    Text(
                       'Rp25.000',
-                      style: TextStyle(color: AppColors.muted, fontSize: 10),
+                      style: TextStyle(color: p.muted, fontSize: 10),
                     ),
                   ],
                 ),
@@ -917,24 +926,29 @@ class _SampleTransactionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final riskColor = switch (sample.risk) {
-      'Kritis' => AppColors.red,
-      'Sedang' => AppColors.orange,
-      _ => AppColors.teal,
+      'Kritis' => p.red,
+      'Sedang' => p.orange,
+      _ => p.teal,
     };
     return Material(
-      color: AppColors.cream,
+      color: p.surfaceSubtle,
       borderRadius: BorderRadius.circular(13),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(13),
-        child: Padding(
+        child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(color: p.line),
+          ),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.receipt_long_outlined,
-                color: AppColors.teal,
+                color: p.teal,
                 size: 19,
               ),
               const SizedBox(width: 9),
@@ -944,7 +958,8 @@ class _SampleTransactionTile extends StatelessWidget {
                   children: [
                     Text(
                       '${sample.id} • ${sample.origin} → ${sample.destination}',
-                      style: const TextStyle(
+                      style: TextStyle(
+                        color: p.ink,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                       ),
@@ -954,9 +969,9 @@ class _SampleTransactionTile extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       '${sample.label} • Rp${sample.value}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10,
-                        color: AppColors.muted,
+                        color: p.muted,
                       ),
                     ),
                   ],
@@ -1005,7 +1020,7 @@ class _RiskProbabilityBar extends StatelessWidget {
             value: (percent / 100).clamp(0, 1),
             minHeight: 7,
             color: color,
-            backgroundColor: AppColors.line,
+            backgroundColor: context.palette.line,
             borderRadius: BorderRadius.circular(8),
           ),
         ],
@@ -1022,24 +1037,26 @@ class _ResultTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.cream,
+        color: p.surfaceSubtle,
         borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: p.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
-            style: const TextStyle(color: AppColors.muted, fontSize: 11),
+            style: TextStyle(color: p.muted, fontSize: 11),
           ),
           const SizedBox(height: 6),
           Text(
             value,
-            style: const TextStyle(
-              color: AppColors.ink,
+            style: TextStyle(
+              color: p.ink,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -1145,6 +1162,7 @@ class _CourierRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(14),
@@ -1155,15 +1173,19 @@ class _CourierRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
           decoration: BoxDecoration(
             color: selected
-                ? AppColors.mint.withValues(alpha: .65)
-                : AppColors.cream,
+                ? p.mint.withValues(alpha: p.isDark ? .85 : .65)
+                : p.surfaceSubtle,
             borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected ? p.teal : p.line,
+              width: selected ? 1.3 : 1,
+            ),
           ),
           child: Row(
             children: [
               Icon(
                 Icons.local_shipping_outlined,
-                color: selected ? AppColors.teal : AppColors.orange,
+                color: selected ? p.teal : p.orange,
                 size: 19,
               ),
               const SizedBox(width: 9),
@@ -1177,7 +1199,8 @@ class _CourierRow extends StatelessWidget {
                           child: Text(
                             name,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
+                              color: p.ink,
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                             ),
@@ -1191,7 +1214,7 @@ class _CourierRow extends StatelessWidget {
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.teal,
+                              color: p.buttonTeal,
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: const Text(
@@ -1208,16 +1231,16 @@ class _CourierRow extends StatelessWidget {
                     ),
                     Text(
                       'Estimasi $duration',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10,
-                        color: AppColors.muted,
+                        color: p.muted,
                       ),
                     ),
                     Text(
                       subtitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 9,
-                        color: AppColors.muted,
+                        color: p.muted,
                       ),
                     ),
                   ],
@@ -1225,8 +1248,8 @@ class _CourierRow extends StatelessWidget {
               ),
               Text(
                 price,
-                style: const TextStyle(
-                  color: AppColors.teal,
+                style: TextStyle(
+                  color: p.teal,
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
                 ),

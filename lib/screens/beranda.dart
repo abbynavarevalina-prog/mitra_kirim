@@ -78,6 +78,7 @@ class _BerandaPageState extends State<BerandaPage> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return ValueListenableBuilder<MerchantProfile>(
       valueListenable: MerchantData.profile,
       builder: (context, profile, _) => ListView(
@@ -85,11 +86,11 @@ class _BerandaPageState extends State<BerandaPage> {
         children: [
           Row(
             children: [
-              const BrandLogo(
+              BrandLogo(
                 size: 40,
                 fallbackIcon: Icons.storefront,
-                fallbackColor: AppColors.teal,
-                backgroundColor: AppColors.mint,
+                fallbackColor: p.teal,
+                backgroundColor: p.mint,
                 shape: BoxShape.circle,
               ),
               const SizedBox(width: 11),
@@ -99,16 +100,16 @@ class _BerandaPageState extends State<BerandaPage> {
                   children: [
                     Text(
                       profile.greetingName,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
-                        color: AppColors.ink,
+                        color: p.ink,
                       ),
                     ),
                     Text(
                       profile.province.isEmpty
                           ? 'Pendamping UMKM'
                           : profile.province,
-                      style: TextStyle(color: AppColors.muted, fontSize: 12),
+                      style: TextStyle(color: p.muted, fontSize: 12),
                     ),
                   ],
                 ),
@@ -125,8 +126,9 @@ class _BerandaPageState extends State<BerandaPage> {
                   ThemeController.isDark.value ? 'Tema Gelap' : 'Tema Terang',
                 ),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.teal,
-                  side: const BorderSide(color: AppColors.line),
+                  foregroundColor: p.teal,
+                  backgroundColor: p.surface,
+                  side: BorderSide(color: p.line),
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                 ),
               ),
@@ -200,17 +202,17 @@ class _BerandaPageState extends State<BerandaPage> {
                       ? 'Dataset belum terhubung'
                       : '${profile.category.isEmpty ? 'Pilih kategori' : profile.category} • ${profile.province.isEmpty ? 'Pilih provinsi' : profile.province}',
                   icon: Icons.receipt_long,
-                  color: AppColors.teal,
+                  color: p.teal,
                 ),
               ),
-              SizedBox(width: 10),
+              const SizedBox(width: 10),
               Expanded(
                 child: _MetricCard(
                   label: 'Rating Rata-rata',
                   value: _ratingLabel,
                   detail: 'Rata-rata dataset terfilter',
                   icon: Icons.star_outline,
-                  color: AppColors.orange,
+                  color: p.orange,
                 ),
               ),
             ],
@@ -224,10 +226,10 @@ class _BerandaPageState extends State<BerandaPage> {
                   value: _percentLabel(_summary?.repeatOrderPercent),
                   detail: 'Transaksi repeat order',
                   icon: Icons.autorenew,
-                  color: AppColors.teal,
+                  color: p.teal,
                 ),
               ),
-              SizedBox(width: 10),
+              const SizedBox(width: 10),
               Expanded(
                 child: _MetricCard(
                   label: 'Risiko Tinggi',
@@ -236,7 +238,7 @@ class _BerandaPageState extends State<BerandaPage> {
                       ? 'Dataset belum terhubung'
                       : '${_summary?.highRiskTransactions ?? 0} transaksi berisiko tinggi',
                   icon: Icons.favorite_border,
-                  color: AppColors.red,
+                  color: p.red,
                 ),
               ),
             ],
@@ -247,17 +249,20 @@ class _BerandaPageState extends State<BerandaPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
-                    Icon(Icons.lightbulb_outline, color: AppColors.orange),
-                    SizedBox(width: 8),
+                    Icon(Icons.lightbulb_outline, color: p.orange),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Insight Hari Ini',
-                        style: TextStyle(fontWeight: FontWeight.w800),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: p.ink,
+                        ),
                       ),
                     ),
-                    _Tag('Perlu Aksi', color: AppColors.orange),
+                    _Tag('Perlu Aksi', color: p.orange),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -268,7 +273,7 @@ class _BerandaPageState extends State<BerandaPage> {
                   style: TextStyle(
                     fontSize: 13,
                     height: 1.45,
-                    color: AppColors.ink,
+                    color: p.ink,
                   ),
                 ),
                 Align(
@@ -294,8 +299,8 @@ class _BerandaPageState extends State<BerandaPage> {
             icon: const Icon(Icons.local_shipping_outlined, size: 18),
             label: const Text('Cek Kurir Terbaik'),
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.teal,
-              side: const BorderSide(color: AppColors.line),
+              foregroundColor: p.teal,
+              side: BorderSide(color: p.line),
               padding: const EdgeInsets.symmetric(vertical: 13),
             ),
           ),
@@ -304,19 +309,19 @@ class _BerandaPageState extends State<BerandaPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SectionTitle(
+                SectionTitle(
                   'Filter Data Aktif',
                   trailing: Icon(
                     Icons.filter_alt_outlined,
-                    color: AppColors.teal,
+                    color: p.teal,
                     size: 19,
                   ),
                 ),
                 const SizedBox(height: 10),
                 Text(
                   'Kategori: ${profile.category.isEmpty ? 'Belum diatur' : profile.category}\nProvinsi asal: ${profile.province.isEmpty ? 'Belum diatur' : profile.province}',
-                  style: const TextStyle(
-                    color: AppColors.muted,
+                  style: TextStyle(
+                    color: p.muted,
                     fontSize: 12,
                     height: 1.6,
                   ),
@@ -360,6 +365,7 @@ class _MetricCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return AppCard(
       padding: const EdgeInsets.all(13),
       child: Column(
@@ -370,7 +376,7 @@ class _MetricCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
-                  style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                  style: TextStyle(color: p.muted, fontSize: 11),
                 ),
               ),
               Icon(icon, size: 17, color: color),
@@ -379,8 +385,8 @@ class _MetricCard extends StatelessWidget {
           const SizedBox(height: 9),
           Text(
             value,
-            style: const TextStyle(
-              color: AppColors.ink,
+            style: TextStyle(
+              color: p.ink,
               fontSize: 18,
               fontWeight: FontWeight.w800,
             ),

@@ -132,6 +132,7 @@ class _AsistenPageState extends State<AsistenPage> {
                 );
               }
               final message = _messages[index];
+              final p = context.palette;
               final bubble = Container(
                 constraints: BoxConstraints(
                   maxWidth: MediaQuery.sizeOf(context).width * .78,
@@ -139,7 +140,7 @@ class _AsistenPageState extends State<AsistenPage> {
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.all(13),
                 decoration: BoxDecoration(
-                  color: message.fromUser ? AppColors.teal : Colors.white,
+                  color: message.fromUser ? p.buttonTeal : p.surface,
                   borderRadius: BorderRadius.circular(18).copyWith(
                     bottomRight: message.fromUser
                         ? const Radius.circular(5)
@@ -150,12 +151,12 @@ class _AsistenPageState extends State<AsistenPage> {
                   ),
                   border: message.fromUser
                       ? null
-                      : Border.all(color: AppColors.line),
+                      : Border.all(color: p.line),
                   boxShadow: message.fromUser
                       ? null
                       : [
                           BoxShadow(
-                            color: AppColors.ink.withValues(alpha: .035),
+                            color: p.shadow,
                             blurRadius: 8,
                             offset: const Offset(0, 3),
                           ),
@@ -164,7 +165,7 @@ class _AsistenPageState extends State<AsistenPage> {
                 child: Text(
                   message.text,
                   style: TextStyle(
-                    color: message.fromUser ? Colors.white : AppColors.ink,
+                    color: message.fromUser ? Colors.white : p.ink,
                     fontSize: 13,
                     height: 1.45,
                   ),
@@ -201,10 +202,13 @@ class _AsistenPageState extends State<AsistenPage> {
                 Padding(
                   padding: const EdgeInsets.only(right: 7),
                   child: ActionChip(
-                    label: Text(prompt, style: const TextStyle(fontSize: 10)),
+                    label: Text(
+                      prompt,
+                      style: TextStyle(fontSize: 10, color: context.palette.ink),
+                    ),
                     onPressed: () => _send(prompt),
-                    backgroundColor: Colors.white,
-                    side: const BorderSide(color: AppColors.line),
+                    backgroundColor: context.palette.surface,
+                    side: BorderSide(color: context.palette.line),
                     visualDensity: VisualDensity.compact,
                   ),
                 ),
@@ -234,7 +238,7 @@ class _AsistenPageState extends State<AsistenPage> {
                   onPressed: _isLoading ? null : _send,
                   icon: const Icon(Icons.send_rounded, size: 18),
                   style: IconButton.styleFrom(
-                    backgroundColor: AppColors.teal,
+                    backgroundColor: context.palette.buttonTeal,
                     foregroundColor: Colors.white,
                   ),
                 ),
@@ -275,17 +279,22 @@ class _AssistantHeaderState extends State<_AssistantHeader>
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFFF1F0), Color(0xFFFFFCF6)],
+        gradient: LinearGradient(
+          colors: p.isDark
+              ? const [Color(0xFF1F2D2B), Color(0xFF243432)]
+              : const [Color(0xFFFFF1F0), Color(0xFFFFFCF6)],
         ),
-        border: Border.all(color: const Color(0xFFF0DDD7)),
+        border: Border.all(
+          color: p.isDark ? p.line : const Color(0xFFF0DDD7),
+        ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.ink.withValues(alpha: .045),
+            color: p.shadow,
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -307,12 +316,12 @@ class _AssistantHeaderState extends State<_AssistantHeader>
                       height: 68,
                       padding: const EdgeInsets.all(3),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: p.surface,
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
+                        border: Border.all(color: p.surface, width: 2),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.teal.withValues(
+                            color: p.teal.withValues(
                               alpha: .10 + ((wave + 1) * .04),
                             ),
                             blurRadius: 10 + ((wave + 1) * 2),
@@ -328,9 +337,9 @@ class _AssistantHeaderState extends State<_AssistantHeader>
                         width: 15,
                         height: 15,
                         decoration: BoxDecoration(
-                          color: AppColors.teal,
+                          color: p.teal,
                           shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2),
+                          border: Border.all(color: p.surface, width: 2),
                         ),
                       ),
                     ),
@@ -340,23 +349,23 @@ class _AssistantHeaderState extends State<_AssistantHeader>
             },
           ),
           const SizedBox(width: 13),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Asisten Mitra Kirim',
                   style: TextStyle(
-                    color: AppColors.ink,
+                    color: p.ink,
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                SizedBox(height: 4),
+                const SizedBox(height: 4),
                 Text(
                   'Aktif • Berbasis 5.000 data transaksi UMKM',
                   style: TextStyle(
-                    color: AppColors.teal,
+                    color: p.teal,
                     fontSize: 11,
                     height: 1.35,
                     fontWeight: FontWeight.w600,
@@ -369,14 +378,16 @@ class _AssistantHeaderState extends State<_AssistantHeader>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: .85),
+              color: p.surface.withValues(alpha: .88),
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: const Color(0xFFF0DDD7)),
+              border: Border.all(
+                color: p.isDark ? p.line : const Color(0xFFF0DDD7),
+              ),
             ),
-            child: const Text(
+            child: Text(
               'AI Pintar',
               style: TextStyle(
-                color: AppColors.darkTeal,
+                color: p.teal,
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
               ),
@@ -419,12 +430,13 @@ class _TypingBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: p.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.line),
+        border: Border.all(color: p.line),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -474,8 +486,8 @@ class _DotState extends State<_Dot> with SingleTickerProviderStateMixin {
       child: Container(
         width: 7,
         height: 7,
-        decoration: const BoxDecoration(
-          color: AppColors.teal,
+        decoration: BoxDecoration(
+          color: context.palette.teal,
           shape: BoxShape.circle,
         ),
       ),

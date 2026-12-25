@@ -164,8 +164,8 @@ class _KurirPageState extends State<KurirPage> {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     'Kategori toko: ${widget.category.isEmpty ? 'Belum diatur' : widget.category}',
-                    style: const TextStyle(
-                      color: AppColors.muted,
+                    style: TextStyle(
+                      color: context.palette.muted,
                       fontSize: 11,
                     ),
                   ),
@@ -186,8 +186,8 @@ class _KurirPageState extends State<KurirPage> {
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(
                 _loadError!,
-                style: const TextStyle(
-                  color: AppColors.muted,
+                style: TextStyle(
+                  color: context.palette.muted,
                   fontSize: 12,
                 ),
               ),
@@ -202,12 +202,12 @@ class _KurirPageState extends State<KurirPage> {
               ),
               const SizedBox(height: 10),
             ],
-          const Padding(
-            padding: EdgeInsets.only(top: 2, bottom: 4),
+          Padding(
+            padding: const EdgeInsets.only(top: 2, bottom: 4),
             child: Text(
               'Tarif dan durasi merupakan estimasi, dapat berubah sesuai layanan dan kebijakan kurir.',
               style: TextStyle(
-                color: AppColors.muted,
+                color: context.palette.muted,
                 fontSize: 11,
                 height: 1.4,
               ),
@@ -333,8 +333,11 @@ class _CourierCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Material(
-      color: selected ? AppColors.mint.withValues(alpha: .65) : Colors.white,
+      color: selected
+          ? p.mint.withValues(alpha: p.isDark ? .85 : .65)
+          : p.surface,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: onTap,
@@ -344,7 +347,7 @@ class _CourierCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: selected ? AppColors.teal : AppColors.line,
+              color: selected ? p.teal : p.line,
               width: selected ? 1.5 : 1,
             ),
           ),
@@ -357,10 +360,10 @@ class _CourierCard extends StatelessWidget {
                     width: 43,
                     height: 43,
                     decoration: BoxDecoration(
-                      color: selected ? Colors.white : AppColors.cream,
+                      color: selected ? p.surface : p.surfaceSubtle,
                       borderRadius: BorderRadius.circular(13),
                     ),
-                    child: Icon(courier.icon, color: AppColors.teal),
+                    child: Icon(courier.icon, color: p.teal),
                   ),
                   const SizedBox(width: 11),
                   Expanded(
@@ -373,7 +376,8 @@ class _CourierCard extends StatelessWidget {
                               child: Text(
                                 courier.name,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
+                                  color: p.ink,
                                   fontWeight: FontWeight.w800,
                                   fontSize: 14,
                                 ),
@@ -388,8 +392,8 @@ class _CourierCard extends StatelessWidget {
                         const SizedBox(height: 3),
                         Text(
                           '${courier.service}  •  ★ ${courier.rating}',
-                          style: const TextStyle(
-                            color: AppColors.muted,
+                          style: TextStyle(
+                            color: p.muted,
                             fontSize: 11,
                           ),
                         ),
@@ -400,47 +404,48 @@ class _CourierCard extends StatelessWidget {
                     selected
                         ? Icons.radio_button_checked
                         : Icons.radio_button_off,
-                    color: selected ? AppColors.teal : AppColors.muted,
+                    color: selected ? p.teal : p.muted,
                   ),
                 ],
               ),
               const SizedBox(height: 12),
               Text(
                 courier.description,
-                style: const TextStyle(
-                  color: AppColors.muted,
+                style: TextStyle(
+                  color: p.muted,
                   fontSize: 11,
                   height: 1.4,
                 ),
               ),
               const SizedBox(height: 12),
-              const Divider(height: 1, color: AppColors.line),
+              Divider(height: 1, color: p.line),
               const SizedBox(height: 10),
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.schedule_outlined,
                     size: 16,
-                    color: AppColors.teal,
+                    color: p.teal,
                   ),
                   const SizedBox(width: 5),
                   Text(
                     courier.estimate,
-                    style: const TextStyle(
+                    style: TextStyle(
+                      color: p.ink,
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   const Spacer(),
-                  const Text(
+                  Text(
                     'Estimasi ongkir',
-                    style: TextStyle(color: AppColors.muted, fontSize: 10),
+                    style: TextStyle(color: p.muted, fontSize: 10),
                   ),
                   const SizedBox(width: 6),
                   Text(
                     courier.price,
-                    style: const TextStyle(
-                      color: AppColors.teal,
+                    style: TextStyle(
+                      color: p.teal,
                       fontWeight: FontWeight.w800,
                       fontSize: 13,
                     ),
@@ -460,10 +465,11 @@ class _RecommendedTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
       decoration: BoxDecoration(
-        color: AppColors.teal,
+        color: p.buttonTeal,
         borderRadius: BorderRadius.circular(20),
       ),
       child: const Text(
@@ -483,15 +489,17 @@ class _EstimateTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: BoxDecoration(
-        color: AppColors.cream,
+        color: p.surfaceSubtle,
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: p.line),
       ),
-      child: const Text(
+      child: Text(
         'Estimasi',
-        style: TextStyle(color: AppColors.muted, fontSize: 10),
+        style: TextStyle(color: p.muted, fontSize: 10),
       ),
     );
   }

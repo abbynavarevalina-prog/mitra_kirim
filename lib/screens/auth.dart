@@ -728,34 +728,35 @@ class _AuthPageState extends State<AuthPage> {
   }
 
   Widget _buildForgotResetStep({required bool isCompact}) {
+    final p = context.palette;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
           padding: EdgeInsets.all(isCompact ? 9 : 12),
           decoration: BoxDecoration(
-            color: AppColors.mint,
-            border: Border.all(color: AppColors.teal.withValues(alpha: .3)),
+            color: p.mint,
+            border: Border.all(color: p.teal.withValues(alpha: .3)),
             borderRadius: BorderRadius.circular(14),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Pratinjau kode verifikasi',
                       style: TextStyle(
-                        color: AppColors.teal,
+                        color: p.teal,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    SizedBox(height: 4),
+                    const SizedBox(height: 4),
                     Text(
                       'Kode tidak dikirim sungguhan. Sambungkan backend untuk mengirim OTP.',
-                      style: TextStyle(color: AppColors.muted, fontSize: 12),
+                      style: TextStyle(color: p.muted, fontSize: 12),
                     ),
                   ],
                 ),
@@ -793,9 +794,9 @@ class _AuthPageState extends State<AuthPage> {
               ),
               if (_otpError) ...[
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Kode belum sesuai. Masukkan 1234 untuk uji coba.',
-                  style: TextStyle(color: AppColors.orange, fontSize: 12),
+                  style: TextStyle(color: p.orange, fontSize: 12),
                 ),
               ],
             ],
@@ -1230,16 +1231,17 @@ class _AuthCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Container(
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: p.surface,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.line),
+        border: Border.all(color: p.line),
         boxShadow: [
           BoxShadow(
-            color: AppColors.ink.withValues(alpha: .04),
+            color: p.shadow,
             blurRadius: 18,
             offset: const Offset(0, 6),
           ),
@@ -1330,6 +1332,7 @@ class _PageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Row(
       children: [
         IconButton.filledTonal(
@@ -1337,9 +1340,9 @@ class _PageHeader extends StatelessWidget {
           tooltip: 'Kembali',
           icon: const Icon(Icons.arrow_back),
           style: IconButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: AppColors.ink,
-            side: const BorderSide(color: AppColors.line),
+            backgroundColor: p.surface,
+            foregroundColor: p.ink,
+            side: BorderSide(color: p.line),
           ),
         ),
         const SizedBox(width: 10),
@@ -1349,8 +1352,8 @@ class _PageHeader extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  color: AppColors.ink,
+                style: TextStyle(
+                  color: p.ink,
                   fontSize: 21,
                   fontWeight: FontWeight.w800,
                 ),
@@ -1358,7 +1361,7 @@ class _PageHeader extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                style: TextStyle(color: p.muted, fontSize: 12),
               ),
             ],
           ),

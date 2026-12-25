@@ -157,12 +157,12 @@ class _ProfilPageState extends State<ProfilPage> {
                   future: _summaryFuture,
                   builder: (context, snapshot) {
                     if (snapshot.hasError) {
-                      return const Text(
+                      return Text(
                         'Dataset belum terhubung. Jalankan backend untuk melihat jumlah transaksi yang sesuai dengan toko.',
                         style: TextStyle(
                           fontSize: 12,
                           height: 1.5,
-                          color: AppColors.muted,
+                          color: context.palette.muted,
                         ),
                       );
                     }
@@ -171,10 +171,10 @@ class _ProfilPageState extends State<ProfilPage> {
                     }
                     return Text(
                       '${snapshot.data!.totalTransactions} transaksi untuk kategori ${profile.category.isEmpty ? 'belum diatur' : profile.category} dengan provinsi asal ${profile.province.isEmpty ? 'belum diatur' : profile.province}.',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         height: 1.5,
-                        color: AppColors.ink,
+                        color: context.palette.ink,
                       ),
                     );
                   },
@@ -202,10 +202,10 @@ class _ProfilPageState extends State<ProfilPage> {
                   ),
                   const SizedBox(height: 9),
                   if (simulations.isEmpty)
-                    const Text(
+                    Text(
                       'Belum ada riwayat. Simpan hasil dari Cek Kurir Terbaik atau Hitung Risiko untuk melihatnya di sini.',
                       style: TextStyle(
-                        color: AppColors.muted,
+                        color: context.palette.muted,
                         fontSize: 12,
                         height: 1.5,
                       ),
@@ -271,7 +271,7 @@ class _ProfilPageState extends State<ProfilPage> {
                     value: _churnNotifications,
                     onChanged: (value) =>
                         setState(() => _churnNotifications = value),
-                    activeThumbColor: AppColors.teal,
+                    activeThumbColor: context.palette.teal,
                     title: const Text(
                       'Notifikasi Risiko Churn',
                       style: TextStyle(
@@ -291,7 +291,7 @@ class _ProfilPageState extends State<ProfilPage> {
                   child: SwitchListTile(
                     value: _highRiskMode,
                     onChanged: (value) => setState(() => _highRiskMode = value),
-                    activeThumbColor: AppColors.teal,
+                    activeThumbColor: context.palette.teal,
                     title: const Text(
                       'Mode Kontras Tinggi',
                       style: TextStyle(
@@ -419,8 +419,8 @@ class _ProfilPageState extends State<ProfilPage> {
             icon: const Icon(Icons.info_outline),
             label: const Text('Tentang Mitra Kirim'),
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.teal,
-              side: const BorderSide(color: AppColors.line),
+              foregroundColor: context.palette.teal,
+              side: BorderSide(color: context.palette.line),
             ),
           ),
           const SizedBox(height: 8),
@@ -429,8 +429,10 @@ class _ProfilPageState extends State<ProfilPage> {
             icon: const Icon(Icons.logout),
             label: const Text('Keluar dari Akun'),
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.red,
-              side: BorderSide(color: AppColors.red.withValues(alpha: .35)),
+              foregroundColor: context.palette.red,
+              side: BorderSide(
+                color: context.palette.red.withValues(alpha: .35),
+              ),
             ),
           ),
         ],
@@ -464,9 +466,11 @@ class _ProfilPageState extends State<ProfilPage> {
             constraints: const BoxConstraints(maxWidth: 520),
             margin: const EdgeInsets.fromLTRB(12, 12, 12, 12),
             padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            decoration: BoxDecoration(
+              color: sheetContext.palette.surface,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(28),
+              ),
             ),
             child: SingleChildScrollView(
               child: Column(
@@ -475,11 +479,11 @@ class _ProfilPageState extends State<ProfilPage> {
                 children: [
                   Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Ganti Foto Profil',
                           style: TextStyle(
-                            color: AppColors.ink,
+                            color: sheetContext.palette.ink,
                             fontSize: 21,
                             fontWeight: FontWeight.w800,
                           ),
@@ -683,6 +687,7 @@ class _AboutFeature extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(
@@ -692,10 +697,10 @@ class _AboutFeature extends StatelessWidget {
             width: 32,
             height: 32,
             decoration: BoxDecoration(
-              color: AppColors.mint,
+              color: p.mint,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, color: AppColors.teal, size: 18),
+            child: Icon(icon, color: p.teal, size: 18),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -704,7 +709,8 @@ class _AboutFeature extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
+                    color: p.ink,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                   ),
@@ -712,10 +718,10 @@ class _AboutFeature extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   description,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     height: 1.35,
-                    color: AppColors.muted,
+                    color: p.muted,
                   ),
                 ),
               ],
@@ -820,6 +826,7 @@ class _PhotoMenuTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -829,8 +836,9 @@ class _PhotoMenuTile extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           decoration: BoxDecoration(
-            color: const Color(0xFFF7F8FA),
+            color: p.surfaceSubtle,
             borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: p.line),
           ),
           child: Row(
             children: [
@@ -850,8 +858,8 @@ class _PhotoMenuTile extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
-                        color: AppColors.ink,
+                      style: TextStyle(
+                        color: p.ink,
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
                       ),
@@ -859,15 +867,15 @@ class _PhotoMenuTile extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       subtitle,
-                      style: const TextStyle(
-                        color: AppColors.muted,
+                      style: TextStyle(
+                        color: p.muted,
                         fontSize: 11,
                       ),
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: AppColors.muted),
+              Icon(Icons.chevron_right, color: p.muted),
             ],
           ),
         ),
@@ -883,16 +891,17 @@ class _InfoPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: AppColors.mint,
+        color: p.mint,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         label,
-        style: const TextStyle(
-          color: AppColors.teal,
+        style: TextStyle(
+          color: p.teal,
           fontSize: 10,
           fontWeight: FontWeight.w700,
         ),
@@ -909,19 +918,24 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Row(
       children: [
         SizedBox(
           width: 85,
           child: Text(
             label,
-            style: const TextStyle(color: AppColors.muted, fontSize: 10),
+            style: TextStyle(color: p.muted, fontSize: 10),
           ),
         ),
         Expanded(
           child: Text(
             value,
-            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              color: p.ink,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],
@@ -937,19 +951,24 @@ class _SimulationRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Material(
-      color: AppColors.cream,
+      color: p.surfaceSubtle,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
-        child: Padding(
+        child: Container(
           padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: p.line),
+          ),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.local_shipping_outlined,
-                color: AppColors.teal,
+                color: p.teal,
                 size: 19,
               ),
               const SizedBox(width: 9),
@@ -959,7 +978,8 @@ class _SimulationRow extends StatelessWidget {
                   children: [
                     Text(
                       '${simulation.origin} → ${simulation.destination}',
-                      style: const TextStyle(
+                      style: TextStyle(
+                        color: p.ink,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                       ),
@@ -967,15 +987,15 @@ class _SimulationRow extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       '${simulation.title} • ${simulation.category}',
-                      style: const TextStyle(
-                        color: AppColors.muted,
+                      style: TextStyle(
+                        color: p.muted,
                         fontSize: 10,
                       ),
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, size: 18, color: AppColors.muted),
+              Icon(Icons.chevron_right, size: 18, color: p.muted),
             ],
           ),
         ),

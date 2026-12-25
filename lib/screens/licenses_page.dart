@@ -32,8 +32,9 @@ class _LicensesPageState extends State<LicensesPage> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Scaffold(
-      backgroundColor: AppColors.cream,
+      backgroundColor: p.background,
       appBar: AppBar(title: const Text('Licenses')),
       body: FutureBuilder<List<_LicensePackage>>(
         future: _packages,
@@ -80,25 +81,30 @@ class _LicensesPageState extends State<LicensesPage> {
   }
 
   Widget _packagePane(List<_LicensePackage> packages) {
+    final p = context.palette;
     return Container(
-      color: Colors.white,
+      color: p.surface,
       padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Center(
+          Center(
             child: Column(
               children: [
                 Text(
                   'Mitra Kirim',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: p.ink,
+                  ),
                 ),
-                SizedBox(height: 2),
-                Text('1.0.0', style: TextStyle(color: AppColors.muted)),
-                SizedBox(height: 9),
+                const SizedBox(height: 2),
+                Text('1.0.0', style: TextStyle(color: p.muted)),
+                const SizedBox(height: 9),
                 Text(
                   'Powered by Flutter',
-                  style: TextStyle(fontSize: 11, color: AppColors.muted),
+                  style: TextStyle(fontSize: 11, color: p.muted),
                 ),
               ],
             ),
@@ -121,7 +127,7 @@ class _LicensesPageState extends State<LicensesPage> {
                 final package = packages[index];
                 final selected = package.name == _selectedPackage;
                 return Material(
-                  color: selected ? const Color(0xFFE5E5E5) : Colors.white,
+                  color: selected ? p.mint : p.surface,
                   borderRadius: BorderRadius.circular(8),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(8),
@@ -141,7 +147,7 @@ class _LicensesPageState extends State<LicensesPage> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: selected ? AppColors.teal : AppColors.ink,
+                              color: selected ? p.teal : p.ink,
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                             ),
@@ -150,8 +156,8 @@ class _LicensesPageState extends State<LicensesPage> {
                           Text(
                             '${package.entries.length} ${package.entries.length == 1 ? 'license' : 'licenses'}',
                             maxLines: 1,
-                            style: const TextStyle(
-                              color: AppColors.muted,
+                            style: TextStyle(
+                              color: p.muted,
                               fontSize: 9,
                             ),
                           ),
@@ -169,6 +175,7 @@ class _LicensesPageState extends State<LicensesPage> {
   }
 
   Widget _licenseDetail(_LicensePackage? package) {
+    final p = context.palette;
     if (package == null) {
       return const Center(child: Text('Tidak ada lisensi untuk ditampilkan.'));
     }
@@ -178,12 +185,16 @@ class _LicensesPageState extends State<LicensesPage> {
       children: [
         Text(
           package.name,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: p.ink,
+          ),
         ),
         const SizedBox(height: 4),
         Text(
           '${package.entries.length} ${package.entries.length == 1 ? 'license' : 'licenses'}.',
-          style: const TextStyle(fontSize: 12, color: AppColors.muted),
+          style: TextStyle(fontSize: 12, color: p.muted),
         ),
         const SizedBox(height: 14),
         for (

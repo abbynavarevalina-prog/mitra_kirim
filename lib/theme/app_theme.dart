@@ -22,59 +22,161 @@ class AppColors {
   static const red = Color(0xFFD95454);
 }
 
-class AppTheme {
-  static ThemeData get light => ThemeData(
-    useMaterial3: true,
-    scaffoldBackgroundColor: AppColors.cream,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: AppColors.teal,
-      primary: AppColors.teal,
-      surface: Colors.white,
-    ),
-    fontFamily: 'Roboto',
-    appBarTheme: const AppBarTheme(
-      backgroundColor: AppColors.cream,
-      foregroundColor: AppColors.ink,
-      elevation: 0,
-      centerTitle: false,
-    ),
-    inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.line),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.line),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.teal, width: 1.5),
-      ),
-    ),
+class AppPalette {
+  const AppPalette({
+    required this.isDark,
+    required this.background,
+    required this.surface,
+    required this.surfaceSubtle,
+    required this.surfaceMuted,
+    required this.ink,
+    required this.muted,
+    required this.line,
+    required this.mint,
+    required this.teal,
+    required this.buttonTeal,
+    required this.orange,
+    required this.red,
+    required this.shadow,
+  });
+
+  final bool isDark;
+  final Color background;
+  final Color surface;
+  final Color surfaceSubtle;
+  final Color surfaceMuted;
+  final Color ink;
+  final Color muted;
+  final Color line;
+  final Color mint;
+  final Color teal;
+  final Color buttonTeal;
+  final Color orange;
+  final Color red;
+  final Color shadow;
+
+  static const light = AppPalette(
+    isDark: false,
+    background: AppColors.cream,
+    surface: Colors.white,
+    surfaceSubtle: Color(0xFFFCF9F4),
+    surfaceMuted: Color(0xFFF4F1EC),
+    ink: AppColors.ink,
+    muted: AppColors.muted,
+    line: AppColors.line,
+    mint: AppColors.mint,
+    teal: AppColors.teal,
+    buttonTeal: AppColors.teal,
+    orange: AppColors.orange,
+    red: AppColors.red,
+    shadow: Color(0x0A253330),
   );
 
-  static ThemeData get dark => ThemeData(
-    useMaterial3: true,
-    brightness: Brightness.dark,
-    scaffoldBackgroundColor: const Color(0xFF17201F),
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: AppColors.teal,
-      brightness: Brightness.dark,
-      primary: const Color(0xFF65BCAF),
-      surface: const Color(0xFF24302F),
-    ),
-    fontFamily: 'Roboto',
-    appBarTheme: const AppBarTheme(
-      backgroundColor: Color(0xFF17201F),
-      foregroundColor: Colors.white,
-      elevation: 0,
-      centerTitle: false,
-    ),
+  static const dark = AppPalette(
+    isDark: true,
+    background: Color(0xFF141D1C),
+    surface: Color(0xFF1E2928),
+    surfaceSubtle: Color(0xFF243230),
+    surfaceMuted: Color(0xFF2A3937),
+    ink: Color(0xFFECF3F1),
+    muted: Color(0xFF9BB0AC),
+    line: Color(0xFF334442),
+    mint: Color(0xFF1E3935),
+    teal: Color(0xFF65BCAF),
+    buttonTeal: AppColors.teal,
+    orange: Color(0xFFF5AB52),
+    red: Color(0xFFEF7171),
+    shadow: Color(0x44000000),
   );
+
+  static AppPalette of(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark ? dark : light;
+  }
+}
+
+extension AppPaletteContext on BuildContext {
+  AppPalette get palette => AppPalette.of(this);
+}
+
+class AppTheme {
+  static ThemeData get light => _buildTheme(AppPalette.light, Brightness.light);
+  static ThemeData get dark => _buildTheme(AppPalette.dark, Brightness.dark);
+
+  static ThemeData _buildTheme(AppPalette p, Brightness brightness) {
+    final isDark = brightness == Brightness.dark;
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: AppColors.teal,
+      brightness: brightness,
+      primary: p.teal,
+      surface: p.surface,
+      onSurface: p.ink,
+    );
+
+    return ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+      scaffoldBackgroundColor: p.background,
+      colorScheme: colorScheme,
+      fontFamily: 'Roboto',
+      appBarTheme: AppBarTheme(
+        backgroundColor: p.background,
+        foregroundColor: p.ink,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: false,
+      ),
+      dividerTheme: DividerThemeData(color: p.line, thickness: 1),
+      dialogTheme: DialogThemeData(
+        backgroundColor: p.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: p.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: isDark ? const Color(0xFF2B3A38) : AppColors.ink,
+        contentTextStyle: const TextStyle(color: Colors.white),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: p.surface,
+        selectedColor: p.buttonTeal,
+        side: BorderSide(color: p.line),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        labelStyle: TextStyle(color: p.ink, fontSize: 12),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: p.surface,
+        hintStyle: TextStyle(color: p.muted),
+        labelStyle: TextStyle(color: p.muted),
+        prefixIconColor: p.muted,
+        suffixIconColor: p.muted,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 13,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: p.line),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: p.line),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: p.teal, width: 1.5),
+        ),
+      ),
+    );
+  }
 }
 
 class AppCard extends StatelessWidget {
@@ -89,16 +191,19 @@ class AppCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Container(
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: p.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.line.withValues(alpha: .8)),
+        border: Border.all(
+          color: p.line.withValues(alpha: p.isDark ? 0.9 : 0.8),
+        ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.ink.withValues(alpha: .035),
+            color: p.shadow,
             blurRadius: 16,
             offset: const Offset(0, 5),
           ),
@@ -117,13 +222,14 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Row(
       children: [
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
-              color: AppColors.ink,
+            style: TextStyle(
+              color: p.ink,
               fontSize: 16,
               fontWeight: FontWeight.w800,
             ),
@@ -149,6 +255,7 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return SizedBox(
       width: double.infinity,
       child: FilledButton.icon(
@@ -156,7 +263,7 @@ class PrimaryButton extends StatelessWidget {
         icon: Icon(icon, size: 18),
         label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.teal,
+          backgroundColor: p.buttonTeal,
           foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(vertical: 14),
           shape: RoundedRectangleBorder(
@@ -176,6 +283,7 @@ class PageHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
       child: Column(
@@ -183,8 +291,8 @@ class PageHeading extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(
-              color: AppColors.ink,
+            style: TextStyle(
+              color: p.ink,
               fontSize: 25,
               fontWeight: FontWeight.w800,
             ),
@@ -192,7 +300,7 @@ class PageHeading extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             subtitle,
-            style: const TextStyle(color: AppColors.muted, fontSize: 13),
+            style: TextStyle(color: p.muted, fontSize: 13),
           ),
         ],
       ),
