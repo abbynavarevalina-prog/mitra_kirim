@@ -28,6 +28,11 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
   double _subsidy = 10000;
   String _selectedCourier = '';
   bool _loadingRoute = false;
+  // Opsi provinsi dari backend — tujuan selalu terfilter per provinsi asal
+  // supaya hanya rute yang ada datanya di dataset yang bisa dipilih.
+  List<String> _originOptions = _provinces;
+  List<String> _destinationOptions = _provinces;
+  bool _loadingDestination = false;
   Map<String, dynamic>? _routeStats;
   List<_CourierStat> _courierStats = const [];
   Map<String, num> _riskDistribution = const {};
@@ -82,6 +87,12 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    _initProvinceOptions();
+  }
+
+  @override
   void dispose() {
     _weightController.dispose();
     _valueController.dispose();
@@ -114,6 +125,59 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
     return '${(shipping / value * 100).toStringAsFixed(1)}%';
   }
 
+  /// Ambil daftar provinsi asal dari backend, lalu muat tujuan untuk asal awal.
+  /// Kalau backend tidak terjangkau, pakai katalog lokal seperti sebelumnya.
+  Future<void> _initProvinceOptions() async {
+    try {
+      final res = await ApiService.provinsiAsal();
+      if (res.statusCode == 200) {
+        final body = jsonDecode(res.body);
+        final list = body is Map ? body['provinsi_asal'] : null;
+        if (list is List && list.isNotEmpty) {
+          final origins = list.map((e) => e.toString()).toList()..sort();
+          if (!mounted) return;
+          setState(() {
+            _originOptions = origins;
+            if (!origins.contains(_origin)) _origin = origins.first;
+          });
+        }
+      }
+    } catch (_) {
+      // Backend offline — tetap pakai _provinces bawaan.
+    }
+    await _loadDestinations(_origin);
+  }
+
+  /// Muat daftar provinsi tujuan yang punya data rute untuk [origin].
+  /// Hasil selalu berpasangan dengan [_origin] sehingga tidak ada rute kosong.
+  Future<void> _loadDestinations(String origin) async {
+    if (mounted) setState(() => _loadingDestination = true);
+    List<String>? tujuan;
+    try {
+      final res = await ApiService.provinsiTujuan(origin);
+      if (res.statusCode == 200) {
+        final body = jsonDecode(res.body);
+        final list = body is Map ? body['provinsi_tujuan'] : null;
+        if (list is List) {
+          tujuan = list.map((e) => e.toString()).toList();
+        }
+      }
+    } catch (_) {
+      // Backend offline — fallback ke semua provinsi.
+    }
+    if (!mounted) return;
+    setState(() {
+      _loadingDestination = false;
+      _destinationOptions =
+          tujuan ?? List.of(_provinces);
+      if (!_destinationOptions.contains(_destination)) {
+        _destination = _destinationOptions.isNotEmpty
+            ? _destinationOptions.first
+            : '';
+      }
+    });
+  }
+
   void _selectCsvSample(_CsvSample sample) {
     setState(() {
       _origin = sample.origin;
@@ -122,13 +186,19 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
       _valueController.text = sample.value.toString();
       _calculated = false;
     });
+    // Sinkronkan opsi tujuan dengan asal sampel untuk mode manual berikutnya.
+    _loadDestinations(sample.origin);
     _calculate();
   }
 
   void _resetForm() {
+    final origin = _originOptions.contains(_initialOrigin)
+        ? _initialOrigin
+        : (_originOptions.isNotEmpty ? _originOptions.first : _initialOrigin);
     setState(() {
-      _origin = _initialOrigin;
-      _destination = 'Maluku Utara';
+      _origin = origin;
+      _destination = '';
+      _destinationOptions = const [];
       _category = _initialCategory;
       _weightController.text = '1';
       _valueController.text = '185000';
@@ -139,6 +209,7 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
       _courierStats = const [];
       _riskDistribution = const {};
     });
+    _loadDestinations(origin);
   }
 
   Future<void> _calculate() async {
@@ -156,6 +227,19 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
       );
       return;
     }
+    if (!_useCsvSamples &&
+        (_destination.isEmpty ||
+            !_destinationOptions.contains(_destination))) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Pilih provinsi tujuan yang tersedia untuk rute ini.'),
+        ),
+      );
+      return;
+    }
+    // Simpan nilai saat ini — opsi provinsi bisa berubah saat await berjalan.
+    final origin = _origin;
+    final destination = _destination;
     setState(() {
       _weight = parsedWeight;
       _calculated = true;
@@ -164,14 +248,14 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
       _courierStats = const [];
       _riskDistribution = const {};
     });
-    await _loadRouteData();
+    await _loadRouteData(origin, destination);
 
     final record = SavedSimulation(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       title: 'Hitung Ongkir & Risiko',
       category: _category,
-      origin: _origin,
-      destination: _destination,
+      origin: origin,
+      destination: destination,
       courier: _selectedCourier.isEmpty ? '-' : _selectedCourier,
       price: _estimasiOngkir ?? _priceFor(0),
       duration: _estimasiDurasi ?? '5–7 hari',
@@ -241,12 +325,12 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
     return '$text hari';
   }
 
-  Future<void> _loadRouteData() async {
+  Future<void> _loadRouteData(String origin, String destination) async {
     try {
-      final routeRes = await ApiService.routeStats(_origin, _destination);
+      final routeRes = await ApiService.routeStats(origin, destination);
       final txRes = await ApiService.transactions({
-        'provinsi_penjual': _origin,
-        'provinsi_pembeli': _destination,
+        'provinsi_penjual': origin,
+        'provinsi_pembeli': destination,
         'limit': '500',
       });
       if (!mounted) return;
@@ -309,6 +393,17 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Pastikan nilai dropdown selalu ada di daftar opsinya (DropdownButton
+    // melempar error kalau value tidak ada di items).
+    final originValue = _originOptions.contains(_origin)
+        ? _origin
+        : (_originOptions.isNotEmpty ? _originOptions.first : _origin);
+    final destOptions = _destinationOptions.isEmpty
+        ? const ['-']
+        : _destinationOptions;
+    final destValue = destOptions.contains(_destination)
+        ? _destination
+        : destOptions.first;
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 22, 18, 24),
       children: [
@@ -405,12 +500,17 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
                     Expanded(
                       child: _dropdown(
                         'Provinsi Asal',
-                        _origin,
-                        _provinces,
-                        (value) => setState(() {
-                          _origin = value!;
-                          _calculated = false;
-                        }),
+                        originValue,
+                        _originOptions,
+                        (value) {
+                          if (value == null) return;
+                          setState(() {
+                            _origin = value;
+                            _calculated = false;
+                            _destinationOptions = const [];
+                          });
+                          _loadDestinations(value);
+                        },
                       ),
                     ),
                     const Padding(
@@ -424,12 +524,17 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
                     Expanded(
                       child: _dropdown(
                         'Provinsi Tujuan',
-                        _destination,
-                        _provinces,
-                        (value) => setState(() {
-                          _destination = value!;
-                          _calculated = false;
-                        }),
+                        destValue,
+                        destOptions,
+                        _loadingDestination
+                            ? null
+                            : (value) {
+                                if (value == null || value == '-') return;
+                                setState(() {
+                                  _destination = value;
+                                  _calculated = false;
+                                });
+                              },
                       ),
                     ),
                   ],
@@ -748,7 +853,7 @@ class _KalkulatorPageState extends State<KalkulatorPage> {
     String label,
     String value,
     List<String> options,
-    ValueChanged<String?> onChanged,
+    ValueChanged<String?>? onChanged,
   ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
