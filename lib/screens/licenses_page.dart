@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import 'app_theme.dart';
+import 'package:mitra_kirim/theme/app_theme.dart';
 
 class LicensesPage extends StatefulWidget {
   const LicensesPage({super.key});

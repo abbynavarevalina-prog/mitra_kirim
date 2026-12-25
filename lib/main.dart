@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import 'api_service.dart';
-import 'app_shell.dart';
-import 'app_theme.dart';
-import 'auth.dart';
-import 'merchant_data.dart';
-import 'splash.dart';
+import 'package:mitra_kirim/data/merchant_data.dart';
+import 'package:mitra_kirim/screens/app_shell.dart';
+import 'package:mitra_kirim/screens/auth.dart';
+import 'package:mitra_kirim/screens/splash.dart';
+import 'package:mitra_kirim/services/api_service.dart';
+import 'package:mitra_kirim/theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

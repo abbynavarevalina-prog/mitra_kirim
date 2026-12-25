@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import 'api_service.dart';
-import 'app_theme.dart';
+import 'package:mitra_kirim/services/api_service.dart';
+import 'package:mitra_kirim/theme/app_theme.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});

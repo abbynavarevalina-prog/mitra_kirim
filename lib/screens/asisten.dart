@@ -4,8 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
-import 'api_service.dart';
-import 'app_theme.dart';
+import 'package:mitra_kirim/services/api_service.dart';
+import 'package:mitra_kirim/theme/app_theme.dart';
 
 const _quickPrompts = [
   'Kurir terbaik ke Papua?',

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import 'asisten.dart';
-import 'beranda.dart';
-import 'ekspor.dart';
-import 'kalkulator.dart';
-import 'profil.dart';
-import 'app_theme.dart';
+import 'package:mitra_kirim/screens/asisten.dart';
+import 'package:mitra_kirim/screens/beranda.dart';
+import 'package:mitra_kirim/screens/ekspor.dart';
+import 'package:mitra_kirim/screens/kalkulator.dart';
+import 'package:mitra_kirim/screens/profil.dart';
+import 'package:mitra_kirim/theme/app_theme.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key});

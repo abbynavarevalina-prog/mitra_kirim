@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mitra_kirim/asisten.dart';
+import 'package:mitra_kirim/screens/asisten.dart';
 
 void main() {
   testWidgets(

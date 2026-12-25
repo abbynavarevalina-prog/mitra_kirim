@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mitra_kirim/beranda.dart';
-import 'package:mitra_kirim/app_theme.dart';
-import 'package:mitra_kirim/merchant_data.dart';
+import 'package:mitra_kirim/screens/beranda.dart';
+import 'package:mitra_kirim/theme/app_theme.dart';
+import 'package:mitra_kirim/data/merchant_data.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

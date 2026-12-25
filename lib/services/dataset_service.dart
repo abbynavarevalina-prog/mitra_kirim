@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import 'api_service.dart';
-import 'merchant_data.dart';
+import 'package:mitra_kirim/data/merchant_data.dart';
+import 'package:mitra_kirim/services/api_service.dart';
 
 class DatasetSummary {
   const DatasetSummary({
