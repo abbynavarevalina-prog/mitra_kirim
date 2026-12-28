@@ -42,6 +42,9 @@ class _AuthPageState extends State<AuthPage> {
   bool _isLoadingRegister = false;
   bool _otpError = false;
   int _forgotStep = 1;
+  String? _issuedOtp;
+  bool _isLoadingForgot = false;
+  bool _isLoadingReset = false;
 
   @override
   void initState() {
@@ -714,13 +717,14 @@ class _AuthPageState extends State<AuthPage> {
         ),
         SizedBox(height: isCompact ? 8 : 10),
         const Text(
-          'Kode OTP akan dikirim otomatis ke kontak yang dimasukkan.',
+          'Mode demo: kode verifikasi akan tampil di layar setelah dikirim.',
           style: TextStyle(color: AppColors.muted, fontSize: 12, height: 1.4),
         ),
         SizedBox(height: isCompact ? 10 : 18),
         _PrimaryAuthButton(
           label: 'Kirim Kode OTP',
           icon: Icons.send_outlined,
+          isLoading: _isLoadingForgot,
           onPressed: _requestResetCode,
         ),
       ],
@@ -747,7 +751,7 @@ class _AuthPageState extends State<AuthPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Pratinjau kode verifikasi',
+                      'Kode verifikasi Anda',
                       style: TextStyle(
                         color: p.teal,
                         fontWeight: FontWeight.w700,
@@ -755,7 +759,17 @@ class _AuthPageState extends State<AuthPage> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Kode tidak dikirim sungguhan. Sambungkan backend untuk mengirim OTP.',
+                      _issuedOtp ?? '-',
+                      style: TextStyle(
+                        color: p.teal,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 4,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Mode demo: kode tidak dikirim ke email. Salin dan masukkan di bawah.',
                       style: TextStyle(color: p.muted, fontSize: 12),
                     ),
                   ],
@@ -773,7 +787,7 @@ class _AuthPageState extends State<AuthPage> {
         ),
         SizedBox(height: isCompact ? 8 : 16),
         _FormLabel(
-          label: 'Kode Verifikasi (4 Digit)',
+          label: 'Kode Verifikasi (6 Digit)',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -781,12 +795,11 @@ class _AuthPageState extends State<AuthPage> {
                 controller: _forgotOtpController,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                maxLength: 4,
+                maxLength: 6,
                 textAlign: TextAlign.center,
                 decoration: const InputDecoration(
-                  hintText: '1234',
+                  hintText: '123456',
                   counterText: '',
-                  helperText: 'Kode demo untuk uji coba: 1234',
                 ),
                 onChanged: (_) {
                   if (_otpError) setState(() => _otpError = false);
@@ -795,7 +808,7 @@ class _AuthPageState extends State<AuthPage> {
               if (_otpError) ...[
                 const SizedBox(height: 4),
                 Text(
-                  'Kode belum sesuai. Masukkan 1234 untuk uji coba.',
+                  'Kode OTP salah atau kedaluwarsa. Minta kode baru.',
                   style: TextStyle(color: p.orange, fontSize: 12),
                 ),
               ],
@@ -836,6 +849,7 @@ class _AuthPageState extends State<AuthPage> {
         _PrimaryAuthButton(
           label: 'Simpan Kata Sandi Baru',
           icon: Icons.check_circle_outline,
+          isLoading: _isLoadingReset,
           onPressed: _saveNewPassword,
         ),
       ],
@@ -847,37 +861,52 @@ class _AuthPageState extends State<AuthPage> {
     return null;
   }
 
-  void _requestResetCode() {
-    if (_forgotFormKey.currentState?.validate() ?? false) {
-      setState(() => _forgotStep = 2);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Pratinjau saja: OTP tidak dikirim. Hubungkan FastAPI untuk mengirim kode nyata.',
-            ),
-          ),
-        );
+  Future<void> _requestResetCode() async {
+    if (_isLoadingForgot) return;
+    if (!(_forgotFormKey.currentState?.validate() ?? false)) return;
+
+    setState(() => _isLoadingForgot = true);
+    try {
+      final result = await ApiService.forgotPassword(
+        _forgotIdentifierController.text.trim(),
+      );
+      if (!mounted) return;
+      if (result.ok) {
+        setState(() {
+          _forgotStep = 2;
+          _issuedOtp = result.otp;
+          _forgotOtpController.clear();
+          _otpError = false;
+        });
+      } else {
+        _snack(result.message);
+      }
+    } finally {
+      if (mounted) setState(() => _isLoadingForgot = false);
     }
   }
 
-  void _saveNewPassword() {
-    if (_resetPasswordFormKey.currentState?.validate() ?? false) {
-      if (_forgotOtpController.text.trim() != '1234') {
+  Future<void> _saveNewPassword() async {
+    if (_isLoadingReset) return;
+    if (!(_resetPasswordFormKey.currentState?.validate() ?? false)) return;
+
+    setState(() => _isLoadingReset = true);
+    try {
+      final result = await ApiService.resetPassword(
+        _forgotIdentifierController.text.trim(),
+        _forgotOtpController.text.trim(),
+        _newPasswordController.text,
+      );
+      if (!mounted) return;
+      if (result.ok) {
+        _snack('Kata sandi berhasil diubah. Silakan login.');
+        _returnToLogin();
+      } else {
         setState(() => _otpError = true);
-        return;
+        _snack(result.message);
       }
-      setState(() => _otpError = false);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Kata sandi belum diubah. Hubungkan endpoint reset FastAPI terlebih dahulu.',
-            ),
-          ),
-        );
+    } finally {
+      if (mounted) setState(() => _isLoadingReset = false);
     }
   }
 }

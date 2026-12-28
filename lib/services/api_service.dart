@@ -90,6 +90,50 @@ class ApiService {
     return null;
   }
 
+  /// POST /api/auth/forgot-password — minta kode OTP.
+  /// Mode demo: backend ikut mengembalikan OTP di response.
+  static Future<({bool ok, String? otp, String message})> forgotPassword(
+    String email,
+  ) async {
+    final res = await _send(
+      'POST',
+      '/api/auth/forgot-password',
+      body: {'email': email},
+    );
+    if (res.statusCode == 200) {
+      final body = jsonDecode(res.body) as Map<String, dynamic>;
+      return (
+        ok: true,
+        otp: body['otp'] as String?,
+        message: body['pesan']?.toString() ?? 'Kode OTP dibuat',
+      );
+    }
+    return (ok: false, otp: null, message: _message(res));
+  }
+
+  /// POST /api/auth/reset-password — ganti password dengan verifikasi OTP.
+  static Future<({bool ok, String message})> resetPassword(
+    String email,
+    String otp,
+    String passwordBaru,
+  ) async {
+    final res = await _send(
+      'POST',
+      '/api/auth/reset-password',
+      body: {
+        'email': email,
+        'otp': otp,
+        'password_baru': passwordBaru,
+      },
+    );
+    return (
+      ok: res.statusCode == 200,
+      message: res.statusCode == 200
+          ? 'Kata sandi berhasil diubah'
+          : _message(res, fallback: 'Gagal mengubah kata sandi'),
+    );
+  }
+
   // ---------- Endpoint data (semua butuh token) ----------
 
   static Future<http.Response> _send(
