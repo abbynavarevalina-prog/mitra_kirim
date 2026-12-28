@@ -5,8 +5,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Service untuk komunikasi dengan backend FastAPI Mitra Kirim.
 ///
-/// Base URL default mengarah ke localhost (Windows desktop / web).
-/// Untuk Android emulator jalankan dengan:
+/// Base URL default mengarah ke backend Railway (production).
+/// Untuk development lokal jalankan dengan:
+///   flutter run --dart-define=API_URL=http://127.0.0.1:8000
+/// Untuk Android emulator:
 ///   flutter run --dart-define=API_URL=http://10.0.2.2:8000
 /// Untuk HP fisik, isi IP laptop, misal:
 ///   flutter run --dart-define=API_URL=http://192.168.1.10:8000
@@ -15,7 +17,7 @@ class ApiService {
 
   static const String baseUrl = String.fromEnvironment(
     'API_URL',
-    defaultValue: 'http://127.0.0.1:8000',
+    defaultValue: 'https://backend-mitrakirim-production.up.railway.app',
   );
 
   static const String _tokenKey = 'mitra_kirim_token';
